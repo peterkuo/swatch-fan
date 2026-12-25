@@ -1,0 +1,4957 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eeece6">
+  <meta name="description" content="Swatch Fan — a tactile offline matte swatch fan deck with paper friction sound, WCAG contrast comparison, optional camera reference picker, and minimal PNG palette card export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Swatch Fan">
+  <meta property="og:description" content="Tactile Pantone-style matte swatch fan deck with WCAG contrast comparison, reference picker, and minimal PNG palette card export.">
+  <meta property="og:image" content="./icons/app-512.png">
+  <meta name="apple-mobile-web-app-title" content="Swatch Fan">
+  <title>Swatch Fan</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #eeece6;
+  --bg-soft: #f5f3ed;
+  --surface: #faf9f5;
+  --surface-alt: #e6e3da;
+  --ink: #1f2421;
+  --ink-soft: #59605b;
+  --accent: #2e3d35;
+  --accent-ink: #faf9f5;
+  --line: #d7d4ca;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(36px, 5.2svh, 64px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255, 254, 250, 0.9), rgba(238, 236, 230, 0)),
+    linear-gradient(180deg, #f3f1eb 0%, #eae7df 100%);
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  display: flex;
+  justify-content: center;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shell {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Error escape banner */
+.error-banner {
+  position: fixed;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + 12px);
+  inset-inline: 14px;
+  z-index: 60;
+  background: #2c2420;
+  color: #f8f5ef;
+  padding: 12px 14px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+}
+.error-actions { display: flex; gap: 8px; }
+.error-banner button {
+  background: rgba(255, 255, 255, 0.16);
+  color: inherit;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+/* Topbar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.brand-row strong {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.brand-row small {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.author-tag {
+  opacity: 0.8;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, #offline, .file-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  font-size: 0.92rem;
+  border: 0;
+  border-radius: 11px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, transform 120ms ease, opacity 140ms ease;
+}
+button:hover, .file-btn:hover, #offline:hover {
+  background: #dedad0;
+}
+button:active, .file-btn:active {
+  transform: translateY(1px);
+  filter: brightness(0.95);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 11rem;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  padding-inline: 10px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+#soundToggle[aria-pressed="true"] .icon-sound-off,
+#soundToggle[aria-pressed="false"] .icon-sound-on {
+  display: none;
+}
+#soundToggle[aria-pressed="false"] {
+  color: var(--ink-soft);
+}
+
+/* Main responsive layout */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr);
+  gap: 18px;
+  align-items: start;
+  flex: 1;
+}
+
+/* Fan column (left on desktop, lower/accessible thumb zone on mobile) */
+.fan-column {
+  background:
+    radial-gradient(circle at 50% 92%, rgba(255, 255, 250, 0.8), rgba(235, 232, 224, 0.35) 65%),
+    var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 10px 28px rgba(38, 42, 39, 0.06);
+  min-width: 0;
+}
+
+.deck-bar {
+  display: flex;
+  justify-content: center;
+}
+.deck-tabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  background: var(--bg);
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+.deck-tabs::-webkit-scrollbar { display: none; }
+.deck-tab {
+  min-height: 36px;
+  min-width: auto;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  font-weight: 550;
+  white-space: nowrap;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 9px;
+}
+.deck-tab:hover { background: rgba(255, 255, 255, 0.55); }
+.deck-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Tactile physical fan stage */
+.fan-stage {
+  position: relative;
+  height: clamp(290px, 46vh, 430px);
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  background:
+    radial-gradient(ellipse 80% 34% at 50% 94%, rgba(35, 38, 34, 0.08), rgba(35, 38, 34, 0) 70%);
+}
+.fan-stage.dragging {
+  cursor: grabbing;
+}
+.fan-stage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.fan-deck {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Individual Pantone-inspired matte swatch blade */
+.swatch-card {
+  --card-w: clamp(64px, 12vw, 86px);
+  --card-h: clamp(210px, 34vh, 290px);
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin-left: calc(var(--card-w) / -2);
+  padding: 0;
+  border: 1px solid rgba(31, 36, 33, 0.12);
+  border-radius: 8px 8px 16px 16px;
+  background: #f9f8f3;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform-origin: 50% calc(100% - 14px);
+  transform: rotate(var(--angle, 0deg)) translate3d(0, var(--lift, 0px), 0);
+  transition: transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 160ms ease;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 6px 14px rgba(24, 28, 25, 0.12),
+    -1px 2px 3px rgba(24, 28, 25, 0.06);
+  pointer-events: auto;
+  will-change: transform;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+}
+.swatch-card:hover {
+  background: #fbfaf6;
+}
+.swatch-card:active {
+  transform: rotate(var(--angle, 0deg)) translate3d(0, var(--lift, 0px), 0);
+  filter: none;
+}
+.fan-stage.dragging .swatch-card {
+  transition: box-shadow 120ms ease;
+}
+.swatch-card.focused {
+  --lift: -12px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 16px 28px rgba(24, 28, 25, 0.22),
+    0 0 0 1.5px rgba(46, 61, 53, 0.45);
+}
+.swatch-card.in-tray::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #faf9f4;
+  border: 2px solid #2e3d35;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+/* Matte paper pigment block with gentle directional sheen */
+.swatch-chip {
+  flex: 1 1 70%;
+  width: 100%;
+  position: relative;
+  background-color: var(--swatch, #7b9481);
+  background-image:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0) 42%, rgba(0, 0, 0, 0.05) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 3px);
+}
+.swatch-chip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.swatch-label {
+  flex: 0 0 68px;
+  width: 100%;
+  padding: 6px 6px 14px;
+  text-align: left;
+  background: linear-gradient(180deg, #fbfaf6 0%, #f1efe7 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1px;
+  line-height: 1.15;
+}
+.swatch-code {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #202522;
+}
+.swatch-hex {
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  color: #5d645f;
+}
+.swatch-title {
+  font-size: 0.56rem;
+  color: #3a413d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Brushed brass pivot rivet */
+.fan-rivet {
+  position: absolute;
+  left: 50%;
+  bottom: 27px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 40;
+  background:
+    radial-gradient(circle at 38% 36%, #f0e4be 0%, #c6ab73 42%, #8c7447 82%, #685535 100%);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.34),
+    0 0 0 2px rgba(255, 252, 244, 0.72),
+    0 1px 1px rgba(255, 255, 255, 0.7) inset;
+}
+.fan-rivet::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 60% 60%, #a9905c 0%, #5c4b2e 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.45) inset;
+}
+
+.fan-controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.spread-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+#spreadRange {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 550;
+  padding-inline: 16px;
+}
+#pullBtn[aria-pressed="true"] .icon-pull-add,
+#pullBtn[aria-pressed="false"] .icon-pull-done,
+#pullBtn:not([aria-pressed]) .icon-pull-done {
+  display: none;
+}
+.primary-btn:hover { background: #24312a; }
+.ghost-btn {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-weight: 550;
+  padding-inline: 14px;
+}
+.ghost-btn:hover { background: #e3e0d7; }
+
+/* Right column: tray + inspector + actions */
+.inspect-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tray-panel,
+.readout-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 8px 20px rgba(38, 42, 39, 0.04);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.panel-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.tray-head-actions {
+  display: flex;
+  gap: 6px;
+}
+.mini-btn {
+  min-height: 34px;
+  min-width: auto;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.tray-slots {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-height: 112px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+.tray-empty {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.tray-item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 8px 10px;
+  background-color: var(--swatch);
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.04) 100%);
+  color: var(--swatch-ink, #1a1c1a);
+  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  text-align: start;
+  transition: flex-grow 180ms ease;
+}
+.tray-item:hover {
+  background-color: var(--swatch);
+  filter: brightness(0.98);
+}
+.tray-item.active {
+  box-shadow: 0 0 0 2.5px var(--swatch-ink, #1a1c1a) inset;
+}
+.tray-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+}
+.tray-code {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.92;
+  letter-spacing: 0.02em;
+}
+.tray-remove {
+  min-width: 24px;
+  min-height: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.22);
+  color: inherit;
+  font-size: 0.9rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tray-remove:hover { background: rgba(128, 128, 128, 0.36); }
+.tray-item-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tray-hex {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.tray-name {
+  font-size: 0.68rem;
+  opacity: 0.88;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tray-pair-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.pair-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.76rem;
+  color: var(--ink);
+}
+.pair-swatches {
+  display: inline-flex;
+  align-items: center;
+}
+.pair-swatches i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+.pair-swatches i + i { margin-inline-start: -4px; }
+.pair-grade {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #e1dfd6;
+}
+.pair-grade.pass { background: #d6e4da; color: #1e422f; }
+.pair-grade.fail { background: #eedad6; color: #6e261f; }
+
+.tray-hint {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+/* Live numeric readout card */
+.active-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.active-chip {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #7b9481;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1) inset;
+}
+.active-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.code-pill {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+  letter-spacing: 0.03em;
+}
+.active-name {
+  font-size: 1.02rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contrast-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+.wcag-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.wcag-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.wcag-dot-white { background: #ffffff; }
+.wcag-dot-black { background: #1a1c1a; }
+.grade-tag {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--ink);
+  min-width: 34px;
+  text-align: center;
+}
+.grade-tag.pass { background: #d6e4da; color: #1e422f; }
+.grade-tag.fail { background: #eedad6; color: #6e261f; }
+
+.format-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.format-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 9px 11px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: left;
+  min-height: 54px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.format-cell:hover {
+  background: #edeae1;
+  border-color: #c2beb2;
+}
+.fmt-label {
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+.fmt-val {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Primary tool actions */
+.action-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+  font-weight: 560;
+  padding: 10px 8px;
+  min-height: 46px;
+  white-space: nowrap;
+}
+.tool-btn:hover { background: #efede6; }
+
+/* Non-shifting floating toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 10px);
+  background: #1f2622;
+  color: #f7f6f1;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease, transform 160ms ease;
+  z-index: 80;
+  max-width: calc(100vw - 28px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 30rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px;
+  box-shadow: 0 24px 60px rgba(20, 24, 21, 0.24);
+}
+dialog::backdrop {
+  background: rgba(25, 30, 27, 0.42);
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.honesty-note {
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #f2ece0;
+  border: 1px solid #dfd2b8;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #4f4228;
+}
+.dialog-note {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+/* Picker sheet */
+.picker-stage { display: flex; flex-direction: column; gap: 12px; }
+.camera-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.camera-box video,
+.camera-box canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.camera-box canvas {
+  object-fit: contain;
+  cursor: crosshair;
+  touch-action: none;
+}
+.reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+.picker-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  width: 100%;
+}
+.sample-swatch-big {
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  background: #7b9481;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+.picker-status {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  max-width: 24rem;
+}
+
+.picker-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-weight: 550;
+}
+.picker-hint {
+  margin: -4px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.manual-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.manual-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.manual-inputs {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+#nativeColorInput {
+  width: 48px;
+  height: 44px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.hex-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.nearest-section h3 {
+  margin: 2px 0 8px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+.nearest-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.nearest-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+  text-align: left;
+}
+.nearest-dot {
+  width: 100%;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+.nearest-code { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; }
+.nearest-name { font-size: 0.72rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* Export dialog */
+.export-preview-wrap {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #e6e3da;
+  margin-bottom: 12px;
+}
+#exportCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.export-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.export-actions button { flex: 1; }
+
+/* Help dialog */
+.help-body p {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+#update[hidden] { display: none }
+#update {
+  width: 100%;
+  margin-top: 0.5rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  overflow-wrap: anywhere;
+}
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+#helpDialog h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.94rem;
+}
+#helpDialog footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#helpDialog footer a,
+#helpDialog summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.more-apps-slot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  font-weight: 560;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(46, 61, 53, 0.35);
+}
+#helpDialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.88rem; line-height: 1.5; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; color: inherit; background: var(--surface-alt);
+  text-decoration: none; padding: 8px 12px; border-radius: 10px;
+  min-width: 48px; min-height: 44px; text-align: center;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+
+/* Mobile single-hand ergonomics: compact compare & readout above, full fan right under thumb */
+@media (max-width: 860px) {
+  .shell { gap: 8px; }
+  .topbar { gap: 6px; }
+  .brand-row strong { font-size: 0.98rem; }
+  .brand-row small { font-size: 0.72rem; }
+  #language { min-height: 38px; font-size: 0.82rem; }
+  .icon-btn { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .inspect-column { order: 1; gap: 8px; }
+  .tray-panel, .readout-card { padding: 10px 11px; border-radius: 14px; }
+  .panel-head { margin-bottom: 6px; }
+  .panel-title { font-size: 0.85rem; }
+  .mini-btn { min-height: 30px; font-size: 0.75rem; padding: 3px 9px; }
+  .tray-slots { min-height: 70px; border-radius: 10px; }
+  .tray-item { padding: 5px 6px 6px; }
+  .tray-remove { width: 20px; height: 20px; min-width: 20px; min-height: 20px; font-size: 0.8rem; }
+  .tray-code { font-size: 0.62rem; }
+  .tray-hex { font-size: 0.66rem; }
+  .tray-name { display: none; }
+  .tray-pair-bar { margin-top: 6px; gap: 4px; }
+  .pair-pill { padding: 2px 7px; font-size: 0.7rem; gap: 4px; }
+  .tray-hint { margin-top: 5px; font-size: 0.72rem; }
+
+  .active-head {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .active-chip { width: 32px; height: 32px; border-radius: 8px; }
+  .active-name { font-size: 0.92rem; }
+  .contrast-pills {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 5px;
+    border-top: 1px dashed var(--line);
+  }
+  .format-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .format-cell {
+    padding: 5px 6px;
+    min-height: 44px;
+    border-radius: 8px;
+  }
+  .fmt-label { font-size: 0.58rem; }
+  .fmt-val { font-size: 0.64rem; }
+
+  .action-bar { gap: 6px; }
+  .tool-btn { min-height: 40px; padding: 7px 6px; font-size: 0.8rem; }
+
+  .fan-column { order: 2; padding: 9px 10px 10px; gap: 6px; border-radius: 16px; }
+  .deck-tabs { padding: 3px; }
+  .deck-tab { min-height: 32px; padding: 4px 10px; font-size: 0.76rem; }
+  .fan-stage { height: clamp(220px, 28vh, 250px); }
+  .swatch-card {
+    --card-w: clamp(54px, 14.5vw, 66px);
+    --card-h: clamp(168px, 22vh, 198px);
+    bottom: 16px;
+  }
+  .swatch-label { flex-basis: 48px; padding: 4px 5px 10px; }
+  .swatch-code { font-size: 0.52rem; }
+  .swatch-hex { font-size: 0.48rem; }
+  .swatch-title { font-size: 0.5rem; }
+  .fan-rivet { bottom: 19px; width: 20px; height: 20px; margin-left: -10px; }
+  .fan-controls button { min-height: 40px; padding: 6px 12px; font-size: 0.84rem; }
+  #spreadRange { min-height: 40px; }
+}
+
+@media (max-width: 390px) {
+  .action-bar { gap: 5px; }
+  .tool-btn svg { width: 15px; height: 15px; }
+  .tool-btn { font-size: 0.76rem; gap: 4px; }
+  .format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fmt-val { font-size: 0.74rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorBanner">Something went wrong. Reload or reset local settings.</span>
+    <div class="error-actions">
+      <button id="errorReload" type="button" data-text="errorReload">Reload</button>
+      <button id="errorReset" type="button" data-text="errorReset">Reset data</button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <strong id="appTitle" data-text="appTitle">Swatch Fan</strong>
+        <small id="version" dir="ltr">v001 · Beta <span class="author-tag">by TaiOne</span></small>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="soundToggle" type="button" class="icon-btn" aria-label="Paper sound on" aria-pressed="true">
+          <svg class="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+          </svg>
+          <svg class="icon-sound-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"/>
+            <path d="m16 9 5 6"/>
+            <path d="m21 9-5 6"/>
+          </svg>
+        </button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="fan-column" aria-labelledby="deckTabs">
+        <div class="deck-bar">
+          <div id="deckTabs" class="deck-tabs" role="tablist">
+            <button type="button" class="deck-tab" role="tab" data-deck="studio" data-text="deckStudio" aria-selected="true">Paper &amp; Ink</button>
+            <button type="button" class="deck-tab" role="tab" data-deck="muted" data-text="deckMuted" aria-selected="false">Muted Mist</button>
+            <button type="button" class="deck-tab" role="tab" data-deck="earth" data-text="deckEarth" aria-selected="false">Earth Mineral</button>
+            <button type="button" class="deck-tab" role="tab" data-deck="vivid" data-text="deckVivid" aria-selected="false">Vivid Contrast</button>
+          </div>
+        </div>
+
+        <div id="fanStage" class="fan-stage" tabindex="0" role="application" aria-label="Interactive swatch fan deck">
+          <div id="fanDeck" class="fan-deck"></div>
+          <div class="fan-rivet" aria-hidden="true"></div>
+        </div>
+
+        <div class="fan-controls">
+          <button id="spreadToggle" type="button" class="ghost-btn" data-text="fanCollapse">Fold</button>
+          <label class="spread-wrap">
+            <span class="sr-only" data-text="fanSpread">Spread</span>
+            <input id="spreadRange" type="range" min="0" max="100" value="84" aria-label="Spread">
+          </label>
+          <button id="pullBtn" type="button" class="primary-btn">
+            <svg class="icon-pull-add" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14"/>
+              <path d="M5 12h14"/>
+            </svg>
+            <svg class="icon-pull-done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 12.5 4.5 4.5L19 7.5"/>
+            </svg>
+            <span id="pullLabel" data-text="pullCard">Pull</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="inspect-column">
+        <div class="tray-panel">
+          <div class="panel-head">
+            <h1 class="panel-title" data-text="trayTitle">Compare</h1>
+            <div class="tray-head-actions">
+              <button id="undoBtn" type="button" class="mini-btn" data-text="undoAction" hidden>Undo</button>
+              <button id="clearTrayBtn" type="button" class="mini-btn" data-text="clearTray">Clear</button>
+            </div>
+          </div>
+          <div id="traySlots" class="tray-slots" aria-live="polite"></div>
+          <p id="trayHint" class="tray-hint" data-text="trayHint">Tap any card in the fan to pull up to 4 swatches side by side.</p>
+        </div>
+
+        <article class="readout-card" id="readoutCard" aria-live="polite">
+          <div class="active-head">
+            <div id="activeChip" class="active-chip" aria-hidden="true"></div>
+            <div class="active-meta">
+              <span id="activeCode" class="mono code-pill" dir="ltr">ST-11</span>
+              <div id="activeName" class="active-name">Tea Leaf</div>
+            </div>
+            <div class="contrast-pills" dir="ltr">
+              <span class="wcag-mini">
+                <span class="wcag-dot wcag-dot-white" aria-hidden="true"></span>
+                <span data-text="contrastWhite">White</span>
+                <strong id="wcagWhite" class="mono">3.4:1</strong>
+                <em id="wcagWhiteGrade" class="grade-tag">AA-L</em>
+              </span>
+              <span class="wcag-mini">
+                <span class="wcag-dot wcag-dot-black" aria-hidden="true"></span>
+                <span data-text="contrastBlack">Ink</span>
+                <strong id="wcagBlack" class="mono">5.1:1</strong>
+                <em id="wcagBlackGrade" class="grade-tag">AA</em>
+              </span>
+            </div>
+          </div>
+
+          <div class="format-grid" dir="ltr">
+            <button type="button" class="format-cell" data-copy="hex" id="copyHex">
+              <span class="fmt-label">HEX</span>
+              <strong id="valHex" class="fmt-val mono">#7B9481</strong>
+            </button>
+            <button type="button" class="format-cell" data-copy="rgb" id="copyRgb">
+              <span class="fmt-label">RGB</span>
+              <strong id="valRgb" class="fmt-val mono">123, 148, 129</strong>
+            </button>
+            <button type="button" class="format-cell" data-copy="hsl" id="copyHsl">
+              <span class="fmt-label">HSL</span>
+              <strong id="valHsl" class="fmt-val mono">134°, 11%, 53%</strong>
+            </button>
+            <button type="button" class="format-cell" data-copy="cmyk" id="copyCmyk">
+              <span class="fmt-label" data-text="cmykNote">CMYK ≈</span>
+              <strong id="valCmyk" class="fmt-val mono">17, 0, 13, 42</strong>
+            </button>
+          </div>
+        </article>
+
+        <div class="action-bar">
+          <button id="pickerBtn" type="button" class="tool-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/>
+              <circle cx="12" cy="13" r="3.5"/>
+            </svg>
+            <span data-text="pickAction">Sample</span>
+          </button>
+          <button id="exportBtn" type="button" class="tool-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <path d="M3 14h18"/>
+              <path d="M12 8v4"/>
+              <path d="m9.5 10.5 2.5 2.5 2.5-2.5"/>
+            </svg>
+            <span data-text="exportAction">Export PNG</span>
+          </button>
+          <button id="shareBtn" type="button" class="tool-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="m7 8 5-5 5 5"/>
+              <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+            </svg>
+            <span data-text="shareAction">Share</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="pickerDialog" class="sheet-dialog" aria-labelledby="pickerTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="pickerTitle" data-text="pickerTitle">Reference Picker</h2>
+      <button id="pickerClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="honesty-note" data-text="pickerDisclaimer">Affected by screen, lens, and ambient light. For pairing reference only — not calibrated color measurement. Zero uploads; processed on device.</p>
+
+    <div class="picker-stage">
+      <div class="camera-box" id="cameraBox">
+        <video id="cameraVideo" autoplay playsinline muted hidden></video>
+        <canvas id="photoCanvas" hidden></canvas>
+        <div id="reticle" class="reticle" hidden></div>
+        <div id="pickerPlaceholder" class="picker-placeholder">
+          <div id="sampleSwatchBig" class="sample-swatch-big"></div>
+          <p id="pickerStatus" class="picker-status"></p>
+        </div>
+      </div>
+
+      <div class="picker-controls">
+        <button id="cameraToggleBtn" type="button" class="primary-btn" data-text="cameraStart">Open camera</button>
+        <label class="file-btn">
+          <span data-text="photoLoad">Load local photo</span>
+          <input id="photoInput" type="file" accept="image/*" hidden>
+        </label>
+        <button id="screenDropperBtn" type="button" class="ghost-btn" data-text="screenDropper" hidden>Screen eyedropper</button>
+      </div>
+      <p id="photoHint" class="picker-hint" data-text="photoHint" hidden>Tap anywhere on the photo to sample a reference color.</p>
+
+      <div class="manual-row">
+        <label for="manualHexInput" class="manual-label" data-text="manualHex">Hex input</label>
+        <div class="manual-inputs" dir="ltr">
+          <input id="nativeColorInput" type="color" value="#7B9481" aria-label="Color wheel">
+          <input id="manualHexInput" type="text" value="#7B9481" maxlength="7" spellcheck="false" autocomplete="off" class="mono hex-input">
+          <button id="addSampleBtn" type="button" class="primary-btn" data-text="addSample">Add to tray</button>
+        </div>
+      </div>
+
+      <div class="nearest-section">
+        <h3 data-text="nearestTitle">Nearest fan swatches</h3>
+        <div id="nearestList" class="nearest-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="exportDialog" class="sheet-dialog" aria-labelledby="exportTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="exportTitle" data-text="exportTitle">Export Palette Card</h2>
+      <button id="exportClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-note" data-text="exportHint">Minimal matte palette card PNG (1200×1500) with HEX, RGB, HSL, approximate CMYK, and adjacent WCAG ratios.</p>
+    <div class="export-preview-wrap">
+      <canvas id="exportCanvas" width="1200" height="1500" aria-label="Palette card preview"></canvas>
+    </div>
+    <div class="export-actions">
+      <button id="downloadPngBtn" type="button" class="primary-btn" data-text="exportDownload">Download PNG</button>
+      <button id="sharePngBtn" type="button" class="ghost-btn" data-text="exportShare" hidden>Share image</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="help-body">
+      <p data-text="helpLead"></p>
+      <p data-rich="helpFan"></p>
+      <p data-rich="helpColors"></p>
+      <p data-rich="helpCamera"></p>
+      <p data-rich="helpShare"></p>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div id="moreAppsSlot" class="more-apps-slot"></div>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Swatch Fan",
+    "appDesc": "Tactile offline matte swatch fan with paper friction audio, WCAG contrast comparison, optional camera reference picker, and minimal PNG palette card export.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "deckStudio": "Paper & Ink",
+    "deckMuted": "Muted Mist",
+    "deckEarth": "Earth Mineral",
+    "deckVivid": "Vivid Contrast",
+    "fanStageLabel": "Interactive swatch fan deck",
+    "fanSpread": "Spread",
+    "fanCollapse": "Fold",
+    "fanExpand": "Fan out",
+    "trayTitle": "Compare",
+    "trayHint": "Tap any card in the fan to pull up to 4 swatches side by side.",
+    "trayEmpty": "No cards pulled yet. Tap a swatch below or press Pull.",
+    "pullCard": "Pull",
+    "pulledCard": "Pulled",
+    "removeCard": "Remove",
+    "clearTray": "Clear",
+    "undoAction": "Undo",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "comparePair": "Contrast",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "White",
+    "contrastBlack": "Ink",
+    "copyValue": "Copy",
+    "copiedToast": "Copied {value}",
+    "shareAction": "Share",
+    "shareCopied": "Palette link copied",
+    "shareFailed": "Copy unavailable. Please copy the link manually.",
+    "shareText": "Check out this matte swatch palette",
+    "pickAction": "Sample",
+    "exportAction": "Export PNG",
+    "soundOn": "Paper sound on",
+    "soundOff": "Paper sound muted",
+    "helpLead": "Browse matte swatch cards like a physical fan deck. Pull up to 4 cards to compare WCAG contrast and export a minimal palette card PNG.",
+    "helpFan": "Drag across the fan deck with your thumb or use the spread slider and arrow keys. Subtle paper friction sound plays as you brush past each card. Tap to focus, then tap again or press **Pull** to place it in the tray.",
+    "helpColors": "Live readouts show HEX, RGB, HSL, and **approximate CMYK** (estimated from sRGB, not an ICC print profile). Click any value to copy.",
+    "helpCamera": "Use **Sample** for an optional camera eyedropper, local photo picker, or hex input. **Readings vary with lighting and screen calibration and are for pairing reference only.** Everything runs locally with **zero uploads**.",
+    "helpShare": "**Share** encodes selected swatches in the URL fragment (`#`) without sending data to a server. **Export PNG** renders a crisp 1200×1500 card offline.",
+    "helpMoreLink": "Explore more apps by TaiOne ↗",
+    "pickerTitle": "Reference Picker",
+    "pickerDisclaimer": "Affected by screen, lens, and ambient light. For pairing reference only — not calibrated color measurement. Zero uploads; processed on device.",
+    "cameraStart": "Open camera",
+    "cameraStop": "Stop camera",
+    "cameraUnavailable": "Camera is unavailable here (requires HTTPS or camera permission). Use a local photo or hex input instead.",
+    "cameraDenied": "Camera access was declined. Use a local photo or hex input instead.",
+    "photoLoad": "Load local photo",
+    "photoHint": "Tap anywhere on the photo to sample a reference color.",
+    "screenDropper": "Screen eyedropper",
+    "manualHex": "Hex input",
+    "nearestTitle": "Nearest fan swatches",
+    "addSample": "Add to tray",
+    "sampleAdded": "Reference swatch added",
+    "sampleLabel": "Sample",
+    "exportTitle": "Export Palette Card",
+    "exportHint": "Minimal matte palette card PNG (1200×1500) with HEX, RGB, HSL, approximate CMYK, and adjacent WCAG ratios.",
+    "exportDownload": "Download PNG",
+    "exportShare": "Share image",
+    "exportDone": "PNG card saved",
+    "exportFooterRef": "Includes reference sample · Pairing only",
+    "exportFooterNote": "CMYK values are screen approximations",
+    "errorBanner": "Something went wrong. Reload or reset local settings.",
+    "errorReload": "Reload",
+    "errorReset": "Reset data",
+    "customSwatch": "Custom",
+    "trayFull": "Up to 4 swatches. Remove one first.",
+    "clearedToast": "Tray cleared",
+    "customCapNote": "Sample updated"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "扇形色票卡",
+    "appDesc": "Pantone 風格實體扇形色票卡，拇指滑動展開帶細微紙張磨擦音效，並排對比 WCAG 對比度、選用參考取色與匯出極簡配色小卡 PNG。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "deckStudio": "紙墨四季",
+    "deckMuted": "莫蘭迪霧",
+    "deckEarth": "大地礦物",
+    "deckVivid": "鮮明對比",
+    "fanStageLabel": "互動扇形色票卡",
+    "fanSpread": "展開",
+    "fanCollapse": "合攏",
+    "fanExpand": "扇開",
+    "trayTitle": "並排對比",
+    "trayHint": "輕點色票卡抽出，最多 4 張並排對比。",
+    "trayEmpty": "尚未抽出色卡。輕點下方色票或按「抽出」。",
+    "pullCard": "抽出",
+    "pulledCard": "已抽出",
+    "removeCard": "移出",
+    "clearTray": "清空",
+    "undoAction": "復原",
+    "moveLeft": "左移",
+    "moveRight": "右移",
+    "comparePair": "對比度",
+    "cmykNote": "CMYK 近似",
+    "contrastWhite": "白底",
+    "contrastBlack": "墨底",
+    "copyValue": "複製",
+    "copiedToast": "已複製 {value}",
+    "shareAction": "分享",
+    "shareCopied": "已複製配色連結",
+    "shareFailed": "無法複製，請手動複製網址。",
+    "shareText": "來看看這組扇形色票配色",
+    "pickAction": "取色",
+    "exportAction": "匯出小卡",
+    "soundOn": "紙張音效已開啟",
+    "soundOff": "紙張音效已靜音",
+    "helpLead": "像實體扇形色票卡一樣滑動霧面色票，抽出最多 4 張並排比較 WCAG 對比度，並可離線匯出極簡配色小卡 PNG。",
+    "helpFan": "用拇指左右掃過色票扇即可展開或撥動卡片（附細微紙張磨擦阻尼音效），也可用滑桿或方向鍵切換。輕點色票選中，再點一次或按**抽出**放上對比托盤。",
+    "helpColors": "即時顯示 HEX、RGB、HSL 與 **CMYK 近似值**（由 sRGB 推算，非印刷廠 ICC 分色）。點一下任一數值即可複製。",
+    "helpCamera": "「**取色**」提供選用相機吸管、本機照片吸色與手動色碼。**受螢幕、鏡頭與環境光影響，僅供搭配參考，不宣稱專業校色。** 影像全程在裝置內處理，**零上傳**。",
+    "helpShare": "**分享**會將色票代碼放在網址片段（`#` 後方），不經過伺服器。**匯出小卡**在裝置內即時繪製 1200×1500 極簡 PNG。",
+    "helpMoreLink": "查看 TaiOne 的其他應用程式 ↗",
+    "pickerTitle": "參考取色",
+    "pickerDisclaimer": "受螢幕、鏡頭與環境光影響，僅供搭配參考，不宣稱專業校色。全程於裝置本機運算，不上傳任何影像。",
+    "cameraStart": "開啟相機吸管",
+    "cameraStop": "關閉相機",
+    "cameraUnavailable": "此環境無法開啟相機（需 HTTPS 安全連線或授權）。請改用本機照片或手動色碼。",
+    "cameraDenied": "相機權限未開啟，請改用本機照片或手動色碼。",
+    "photoLoad": "選擇本機照片",
+    "photoHint": "輕點照片任意處即可吸取參考色。",
+    "screenDropper": "螢幕吸管",
+    "manualHex": "手動色碼",
+    "nearestTitle": "最接近的扇形色票",
+    "addSample": "加入對比",
+    "sampleAdded": "已加入參考色票",
+    "sampleLabel": "取色",
+    "exportTitle": "匯出極簡配色小卡",
+    "exportHint": "高解析霧面配色小卡 PNG（1200×1500），含 HEX、RGB、HSL、CMYK 近似值與相鄰 WCAG 對比度。",
+    "exportDownload": "下載 PNG",
+    "exportShare": "分享圖片",
+    "exportDone": "已匯出 PNG 小卡",
+    "exportFooterRef": "含參考取色・僅供搭配參考",
+    "exportFooterNote": "CMYK 為螢幕近似轉換值",
+    "errorBanner": "發生非預期錯誤，請重新載入或重設本機設定。",
+    "errorReload": "重新載入",
+    "errorReset": "重設資料",
+    "customSwatch": "參考",
+    "trayFull": "最多並排 4 張，請先移出一張。",
+    "clearedToast": "已清空對比托盤",
+    "customCapNote": "已更新參考色票"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "扇形色票卡",
+    "appDesc": "Pantone 风格实体扇形色票卡，拇指滑动展开带细微纸张磨擦音效，并排对比 WCAG 对比度、选用参考取色与导出极简配色小卡 PNG。",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "deckStudio": "纸墨四季",
+    "deckMuted": "莫兰迪雾",
+    "deckEarth": "大地矿物",
+    "deckVivid": "鲜明对比",
+    "fanStageLabel": "互动扇形色票卡",
+    "fanSpread": "展开",
+    "fanCollapse": "合拢",
+    "fanExpand": "扇开",
+    "trayTitle": "并排对比",
+    "trayHint": "轻点色票卡抽出，最多 4 张并排对比。",
+    "trayEmpty": "尚未抽出色卡。轻点下方色票或按“抽出”。",
+    "pullCard": "抽出",
+    "pulledCard": "已抽出",
+    "removeCard": "移出",
+    "clearTray": "清空",
+    "undoAction": "撤销",
+    "moveLeft": "左移",
+    "moveRight": "右移",
+    "comparePair": "对比度",
+    "cmykNote": "CMYK 近似",
+    "contrastWhite": "白底",
+    "contrastBlack": "墨底",
+    "copyValue": "复制",
+    "copiedToast": "已复制 {value}",
+    "shareAction": "分享",
+    "shareCopied": "已复制配色链接",
+    "shareFailed": "无法复制，请手动复制网址。",
+    "shareText": "来看看这组扇形色票配色",
+    "pickAction": "取色",
+    "exportAction": "导出小卡",
+    "soundOn": "纸张音效已开启",
+    "soundOff": "纸张音效已静音",
+    "helpLead": "像实体扇形色票卡一样滑动雾面色票，抽出最多 4 张并排比较 WCAG 对比度，并可离线导出极简配色小卡 PNG。",
+    "helpFan": "用拇指左右扫过色票扇即可展开或拨动卡片（附细微纸张磨擦阻尼音效），也可用滑块或方向键切换。轻点色票选中，再点一次或按**抽出**放上对比托盘。",
+    "helpColors": "实时显示 HEX、RGB、HSL 与 **CMYK 近似值**（由 sRGB 推算，非印刷厂 ICC 分色）。点一下任一数值即可复制。",
+    "helpCamera": "“**取色**”提供选用相机吸管、本地照片吸色与手动色码。**受屏幕、镜头与环境光影响，仅供参考搭配，不宣称专业校色。** 影像全程在设备内处理，**零上传**。",
+    "helpShare": "**分享**会将色票代码放在网址片段（`#` 后方），不经过服务器。**导出小卡**在设备内实时绘制 1200×1500 极简 PNG。",
+    "helpMoreLink": "查看 TaiOne 的其他应用 ↗",
+    "pickerTitle": "参考取色",
+    "pickerDisclaimer": "受屏幕、镜头与环境光影响，仅供参考搭配，不宣称专业校色。全程于设备本地运算，不上传任何影像。",
+    "cameraStart": "开启相机吸管",
+    "cameraStop": "关闭相机",
+    "cameraUnavailable": "此环境无法开启相机（需 HTTPS 安全连接或授权）。请改用本地照片或手动色码。",
+    "cameraDenied": "相机权限未开启，请改用本地照片或手动色码。",
+    "photoLoad": "选择本地照片",
+    "photoHint": "轻点照片任意处即可吸取参考色。",
+    "screenDropper": "屏幕吸管",
+    "manualHex": "手动色码",
+    "nearestTitle": "最接近的扇形色票",
+    "addSample": "加入对比",
+    "sampleAdded": "已加入参考色票",
+    "sampleLabel": "取色",
+    "exportTitle": "导出极简配色小卡",
+    "exportHint": "高解析雾面配色小卡 PNG（1200×1500），含 HEX、RGB、HSL、CMYK 近似值与相邻 WCAG 对比度。",
+    "exportDownload": "下载 PNG",
+    "exportShare": "分享图片",
+    "exportDone": "已导出 PNG 小卡",
+    "exportFooterRef": "含参考取色・仅供参考搭配",
+    "exportFooterNote": "CMYK 为屏幕近似转换值",
+    "errorBanner": "发生非预期错误，请重新加载或重置本地设置。",
+    "errorReload": "重新加载",
+    "errorReset": "重置数据",
+    "customSwatch": "参考",
+    "trayFull": "最多并排 4 张，请先移出一张。",
+    "clearedToast": "已清空对比托盘",
+    "customCapNote": "已更新参考色票"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "扇形カラーチップ",
+    "appDesc": "紙の摩擦音つきのマットな扇形カラーチップ。最大4枚を並べてWCAGコントラスト比を確認し、PNGパレットカードとして保存できます。",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "deckStudio": "紙と墨",
+    "deckMuted": "くすみ霧",
+    "deckEarth": "アース鉱物",
+    "deckVivid": "鮮やか対比",
+    "fanStageLabel": "扇形カラーチップデッキ",
+    "fanSpread": "開き具合",
+    "fanCollapse": "閉じる",
+    "fanExpand": "開く",
+    "trayTitle": "並列比較",
+    "trayHint": "カードをタップして最大4枚まで並べて比較できます。",
+    "trayEmpty": "まだカードがありません。下からタップするか「引き出す」を押してください。",
+    "pullCard": "引き出す",
+    "pulledCard": "追加済み",
+    "removeCard": "外す",
+    "clearTray": "消去",
+    "undoAction": "戻す",
+    "moveLeft": "左へ",
+    "moveRight": "右へ",
+    "comparePair": "コントラスト",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "白背景",
+    "contrastBlack": "墨背景",
+    "copyValue": "コピー",
+    "copiedToast": "{value} をコピーしました",
+    "shareAction": "共有",
+    "shareCopied": "リンクをコピーしました",
+    "shareFailed": "コピーできませんでした。",
+    "shareText": "扇形カラーチップの配色",
+    "pickAction": "スポイト",
+    "exportAction": "PNG保存",
+    "soundOn": "紙の音オン",
+    "soundOff": "紙の音オフ",
+    "helpLead": "本物の見本帳のように扇を広げて色を確認し、最大4枚を並べてWCAGコントラスト比較やPNGカード書き出しができます。",
+    "helpFan": "親指で扇をなぞると紙の摩擦音とともにカードが切り替わります。スライダーや矢印キーでも操作でき、**引き出す**で比較トレイに追加します。",
+    "helpColors": "HEX・RGB・HSL・**CMYK近似値**（sRGB換算）を表示します。各値をタップするとコピーできます。",
+    "helpCamera": "**スポイト**はカメラ・ローカル写真・HEX入力に対応。**環境光や画面の影響を受けるため参考値であり、専門的な色校正ではありません。** 画像は送信されません。",
+    "helpShare": "**共有**は配色IDをURLハッシュに記録します。**PNG保存**は端末内で1200×1500のカードを生成します。",
+    "helpMoreLink": "TaiOne の他のアプリを見る ↗",
+    "pickerTitle": "参考スポイト",
+    "pickerDisclaimer": "環境光・レンズ・画面により変化するため配色の参考用です。専門的な測色ではありません。端末内処理・送信なし。",
+    "cameraStart": "カメラを開く",
+    "cameraStop": "カメラ停止",
+    "cameraUnavailable": "ここではカメラを利用できません（HTTPSまたは権限が必要です）。写真かHEX入力を使ってください。",
+    "cameraDenied": "カメラが拒否されました。写真かHEX入力を使ってください。",
+    "photoLoad": "写真を選ぶ",
+    "photoHint": "写真の上をタップして参考色を取得します。",
+    "screenDropper": "画面スポイト",
+    "manualHex": "HEX入力",
+    "nearestTitle": "近いカラーチップ",
+    "addSample": "比較に追加",
+    "sampleAdded": "参考色を追加しました",
+    "sampleLabel": "参考",
+    "exportTitle": "配色カード PNG を書き出し",
+    "exportHint": "HEX・RGB・HSL・CMYK近似値・隣接WCAG比を含む1200×1500のマットカードです。",
+    "exportDownload": "PNGをダウンロード",
+    "exportShare": "画像を共有",
+    "exportDone": "PNGを保存しました",
+    "exportFooterRef": "参考サンプルを含む・配色参考用",
+    "exportFooterNote": "CMYKは画面ベースの近似値です",
+    "errorBanner": "エラーが発生しました。再読み込みまたはリセットしてください。",
+    "errorReload": "再読み込み",
+    "errorReset": "初期化",
+    "customSwatch": "参考色",
+    "trayFull": "最大4枚までです。1枚外してください。",
+    "clearedToast": "トレイを空にしました",
+    "customCapNote": "参考色を更新しました"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "부채꼴 컬러 스와치",
+    "appDesc": "종이 마찰음이 담긴 오프라인 매트 컬러 스와치 팬. 최대 4장 대비 비교와 미니멀 PNG 팔레트 카드 내보내기.",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "deckStudio": "종이와 먹",
+    "deckMuted": "뮤트 안개",
+    "deckEarth": "어스 미네랄",
+    "deckVivid": "선명 대비",
+    "fanStageLabel": "부채꼴 스와치 카드",
+    "fanSpread": "펼침",
+    "fanCollapse": "접기",
+    "fanExpand": "펼치기",
+    "trayTitle": "나란히 비교",
+    "trayHint": "카드를 탭해 최대 4장까지 나란히 비교하세요.",
+    "trayEmpty": "꺼낸 카드가 없습니다. 아래 카드를 탭하거나 꺼내기를 누르세요.",
+    "pullCard": "꺼내기",
+    "pulledCard": "추가됨",
+    "removeCard": "빼기",
+    "clearTray": "비우기",
+    "undoAction": "되돌리기",
+    "moveLeft": "왼쪽으로",
+    "moveRight": "오른쪽으로",
+    "comparePair": "대비율",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "흰 배경",
+    "contrastBlack": "잉크 배경",
+    "copyValue": "복사",
+    "copiedToast": "{value} 복사됨",
+    "shareAction": "공유",
+    "shareCopied": "팔레트 링크 복사됨",
+    "shareFailed": "링크를 복사할 수 없습니다.",
+    "shareText": "부채꼴 컬러 스와치 팔레트",
+    "pickAction": "색 추출",
+    "exportAction": "PNG 저장",
+    "soundOn": "종이 소리 켜짐",
+    "soundOff": "종이 소리 꺼짐",
+    "helpLead": "실제 견본처럼 스와치를 펼쳐 비교하고 최대 4장의 WCAG 대비율과 PNG 카드를 만들 수 있습니다.",
+    "helpFan": "엄지로 부채꼴 카드를 훑으면 종이 마찰음이 납니다. 슬라이더나 방향키로도 조작하고 **꺼내기**로 트레이에 올리세요.",
+    "helpColors": "HEX, RGB, HSL, **CMYK 근삿값**(sRGB 기준)을 표시하며 값을 눌러 복사할 수 있습니다.",
+    "helpCamera": "**색 추출**은 카메라·로컬 사진·HEX 입력을 지원합니다. **조명과 화면에 따라 달라지며 배색 참고용입니다.** 업로드는 없습니다.",
+    "helpShare": "**공유**는 URL 해시에 카드 ID만 담습니다. **PNG 저장**은 기기에서 1200×1500 이미지를 만듭니다.",
+    "helpMoreLink": "TaiOne의 다른 앱 보기 ↗",
+    "pickerTitle": "참고 색 추출",
+    "pickerDisclaimer": "화면·렌즈·조명에 따라 다르며 배색 참고용입니다. 전문 색 교정이 아닙니다. 기기 내 처리, 업로드 없음.",
+    "cameraStart": "카메라 열기",
+    "cameraStop": "카메라 중지",
+    "cameraUnavailable": "카메라를 사용할 수 없습니다(HTTPS/권한 필요). 사진이나 HEX를 사용하세요.",
+    "cameraDenied": "카메라 권한이 거부되었습니다.",
+    "photoLoad": "사진 불러오기",
+    "photoHint": "사진을 탭해 참고 색을 추출하세요.",
+    "screenDropper": "화면 스포이드",
+    "manualHex": "HEX 입력",
+    "nearestTitle": "가까운 스와치",
+    "addSample": "트레이에 추가",
+    "sampleAdded": "참고 색이 추가됨",
+    "sampleLabel": "참고",
+    "exportTitle": "팔레트 카드 PNG 내보내기",
+    "exportHint": "HEX·RGB·HSL·CMYK 근삿값·인접 WCAG 대비율이 포함된 1200×1500 카드입니다.",
+    "exportDownload": "PNG 다운로드",
+    "exportShare": "이미지 공유",
+    "exportDone": "PNG 저장됨",
+    "exportFooterRef": "참고 색 포함 · 배색 참고용",
+    "exportFooterNote": "CMYK는 화면 기준 근삿값입니다",
+    "errorBanner": "오류가 발생했습니다. 새로고침하거나 초기화하세요.",
+    "errorReload": "새로고침",
+    "errorReset": "데이터 초기화",
+    "customSwatch": "사용자",
+    "trayFull": "최대 4장까지 비교할 수 있습니다.",
+    "clearedToast": "트레이를 비웠습니다",
+    "customCapNote": "참고 색 업데이트됨"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Abanico de color",
+    "appDesc": "Muestrario mate en abanico con sonido sutil de papel, contraste WCAG, selector de referencia opcional y tarjeta PNG.",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "deckStudio": "Papel y tinta",
+    "deckMuted": "Niebla suave",
+    "deckEarth": "Tierra mineral",
+    "deckVivid": "Contraste vivo",
+    "fanStageLabel": "Abanico interactivo de muestras",
+    "fanSpread": "Apertura",
+    "fanCollapse": "Cerrar",
+    "fanExpand": "Abrir",
+    "trayTitle": "Comparar",
+    "trayHint": "Toca una tarjeta para sacar hasta 4 muestras en paralelo.",
+    "trayEmpty": "No hay tarjetas extraídas. Toca abajo o pulsa Sacar.",
+    "pullCard": "Sacar",
+    "pulledCard": "Añadida",
+    "removeCard": "Quitar",
+    "clearTray": "Vaciar",
+    "undoAction": "Deshacer",
+    "moveLeft": "Mover izq.",
+    "moveRight": "Mover der.",
+    "comparePair": "Contraste",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Blanco",
+    "contrastBlack": "Tinta",
+    "copyValue": "Copiar",
+    "copiedToast": "Copiado: {value}",
+    "shareAction": "Compartir",
+    "shareCopied": "Enlace de paleta copiado",
+    "shareFailed": "No se pudo copiar el enlace.",
+    "shareText": "Mira esta paleta de colores mate",
+    "pickAction": "Muestrear",
+    "exportAction": "Exportar PNG",
+    "soundOn": "Sonido de papel activo",
+    "soundOff": "Sonido silenciado",
+    "helpLead": "Explora tarjetas mate como un muestrario físico, compara hasta 4 colores con WCAG y exporta una tarjeta PNG.",
+    "helpFan": "Desliza el abanico con el pulgar para oír el roce del papel. Usa también el control o las flechas y pulsa **Sacar**.",
+    "helpColors": "Muestra HEX, RGB, HSL y **CMYK aproximado** (desde sRGB). Toca cualquier valor para copiar.",
+    "helpCamera": "**Muestrear** incluye cámara, foto local y HEX. **Depende de la luz y pantalla; solo referencia de combinación.** Sin subidas.",
+    "helpShare": "**Compartir** guarda la paleta en `#` sin servidor. **Exportar PNG** crea una tarjeta 1200×1500 local.",
+    "helpMoreLink": "Más apps de TaiOne ↗",
+    "pickerTitle": "Selector de referencia",
+    "pickerDisclaimer": "Afectado por pantalla, lente y luz ambiente. Solo referencia; no calibrado. Procesado en el dispositivo, cero subidas.",
+    "cameraStart": "Abrir cámara",
+    "cameraStop": "Detener cámara",
+    "cameraUnavailable": "Cámara no disponible (requiere HTTPS o permiso). Usa una foto o HEX.",
+    "cameraDenied": "Permiso de cámara denegado.",
+    "photoLoad": "Cargar foto local",
+    "photoHint": "Toca la foto para tomar una muestra.",
+    "screenDropper": "Cuentagotas",
+    "manualHex": "Código HEX",
+    "nearestTitle": "Muestras más cercanas",
+    "addSample": "Añadir",
+    "sampleAdded": "Muestra añadida",
+    "sampleLabel": "Ref.",
+    "exportTitle": "Exportar tarjeta PNG",
+    "exportHint": "Tarjeta mate minimalista (1200×1500) con códigos y contraste WCAG.",
+    "exportDownload": "Descargar PNG",
+    "exportShare": "Compartir imagen",
+    "exportDone": "PNG guardado",
+    "exportFooterRef": "Incluye muestra de referencia",
+    "exportFooterNote": "CMYK es aproximado",
+    "errorBanner": "Algo salió mal. Recarga o restablece los datos.",
+    "errorReload": "Recargar",
+    "errorReset": "Restablecer",
+    "customSwatch": "Ref.",
+    "trayFull": "Máximo 4 muestras. Quita una primero.",
+    "clearedToast": "Bandeja vaciada",
+    "customCapNote": "Muestra actualizada"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Leque de cores",
+    "appDesc": "Leque fosco com som sutil de papel, contraste WCAG, seletor de referência opcional e exportação PNG.",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "deckStudio": "Papel e tinta",
+    "deckMuted": "Névoa suave",
+    "deckEarth": "Mineral",
+    "deckVivid": "Contraste vivo",
+    "fanStageLabel": "Leque interativo de cores",
+    "fanSpread": "Abertura",
+    "fanCollapse": "Fechar",
+    "fanExpand": "Abrir",
+    "trayTitle": "Comparar",
+    "trayHint": "Toque num cartão para comparar até 4 cores.",
+    "trayEmpty": "Nenhum cartão selecionado. Toque abaixo ou em Puxar.",
+    "pullCard": "Puxar",
+    "pulledCard": "Na bandeja",
+    "removeCard": "Remover",
+    "clearTray": "Limpar",
+    "undoAction": "Desfazer",
+    "moveLeft": "Mover esq.",
+    "moveRight": "Mover dir.",
+    "comparePair": "Contraste",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Branco",
+    "contrastBlack": "Tinta",
+    "copyValue": "Copiar",
+    "copiedToast": "Copiado: {value}",
+    "shareAction": "Compartilhar",
+    "shareCopied": "Link da paleta copiado",
+    "shareFailed": "Não foi possível copiar o link.",
+    "shareText": "Confira esta paleta fosca",
+    "pickAction": "Amostra",
+    "exportAction": "Exportar PNG",
+    "soundOn": "Som de papel ligado",
+    "soundOff": "Som silenciado",
+    "helpLead": "Deslize o leque fosco como um catálogo físico, compare até 4 cores com WCAG e exporte um cartão PNG.",
+    "helpFan": "Arraste pelo leque para ouvir o atrito suave do papel. Use o controle ou setas e toque em **Puxar**.",
+    "helpColors": "Exibe HEX, RGB, HSL e **CMYK aproximado** (sRGB). Toque em qualquer código para copiar.",
+    "helpCamera": "**Amostra** oferece câmera, foto local e HEX. **Varia com luz e tela; apenas referência.** Zero envio de imagens.",
+    "helpShare": "**Compartilhar** salva no fragmento `#`. **Exportar PNG** gera imagem 1200×1500 local.",
+    "helpMoreLink": "Mais apps de TaiOne ↗",
+    "pickerTitle": "Seletor de referência",
+    "pickerDisclaimer": "Sujeito à tela, lente e luz ambiente. Apenas referência de combinação; não calibrado. Sem uploads.",
+    "cameraStart": "Abrir câmera",
+    "cameraStop": "Parar câmera",
+    "cameraUnavailable": "Câmera indisponível (requer HTTPS ou permissão). Use foto local ou HEX.",
+    "cameraDenied": "Acesso à câmera recusado.",
+    "photoLoad": "Carregar foto",
+    "photoHint": "Toque na foto para capturar uma cor.",
+    "screenDropper": "Conta-gotas",
+    "manualHex": "Código HEX",
+    "nearestTitle": "Cores mais próximas",
+    "addSample": "Adicionar",
+    "sampleAdded": "Amostra adicionada",
+    "sampleLabel": "Ref.",
+    "exportTitle": "Exportar cartão PNG",
+    "exportHint": "Cartão fosco minimalista (1200×1500) com valores e contraste WCAG.",
+    "exportDownload": "Baixar PNG",
+    "exportShare": "Compartilhar imagem",
+    "exportDone": "PNG salvo",
+    "exportFooterRef": "Inclui amostra de referência",
+    "exportFooterNote": "CMYK aproximado de tela",
+    "errorBanner": "Algo deu errado. Recarregue ou redefina os dados.",
+    "errorReload": "Recarregar",
+    "errorReset": "Redefinir",
+    "customSwatch": "Ref.",
+    "trayFull": "Máximo de 4 cores. Remova uma antes.",
+    "clearedToast": "Bandeja limpa",
+    "customCapNote": "Amostra atualizada"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Éventail de couleurs",
+    "appDesc": "Nuancier mat en éventail avec son de papier, contraste WCAG, pipette optionnelle et export PNG.",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "deckStudio": "Papier et encre",
+    "deckMuted": "Brume douce",
+    "deckEarth": "Terre minérale",
+    "deckVivid": "Contraste vif",
+    "fanStageLabel": "Éventail de nuances interactif",
+    "fanSpread": "Ouverture",
+    "fanCollapse": "Replier",
+    "fanExpand": "Déployer",
+    "trayTitle": "Comparer",
+    "trayHint": "Touchez une carte pour comparer jusqu’à 4 teintes.",
+    "trayEmpty": "Aucune carte tirée. Touchez ci-dessous ou appuyez sur Tirer.",
+    "pullCard": "Tirer",
+    "pulledCard": "Ajoutée",
+    "removeCard": "Retirer",
+    "clearTray": "Vider",
+    "undoAction": "Annuler",
+    "moveLeft": "À gauche",
+    "moveRight": "À droite",
+    "comparePair": "Contraste",
+    "cmykNote": "CMJN ≈",
+    "contrastWhite": "Blanc",
+    "contrastBlack": "Encre",
+    "copyValue": "Copier",
+    "copiedToast": "Copié : {value}",
+    "shareAction": "Partager",
+    "shareCopied": "Lien copié",
+    "shareFailed": "Copie impossible.",
+    "shareText": "Palette mate issue de l’éventail",
+    "pickAction": "Pipette",
+    "exportAction": "Export PNG",
+    "soundOn": "Son papier activé",
+    "soundOff": "Son coupé",
+    "helpLead": "Parcourez des cartes mates en éventail, comparez jusqu’à 4 teintes (WCAG) et exportez une carte PNG.",
+    "helpFan": "Glissez le pouce pour déployer le nuancier avec un léger bruit de papier. Touchez **Tirer** pour comparer.",
+    "helpColors": "Affiche HEX, RVB, TSL et **CMJN approximatif** (sRGB). Touchez une valeur pour copier.",
+    "helpCamera": "**Pipette** : caméra, photo locale ou HEX. **Dépend de la lumière ; référence uniquement.** Aucun envoi.",
+    "helpShare": "**Partager** encode les cartes dans `#`. **Export PNG** génère une fiche 1200×1500 hors ligne.",
+    "helpMoreLink": "Autres apps de TaiOne ↗",
+    "pickerTitle": "Pipette de référence",
+    "pickerDisclaimer": "Sensible à l’écran et à la lumière ambiante. Pour association visuelle uniquement ; non calibré. Zéro envoi.",
+    "cameraStart": "Ouvrir la caméra",
+    "cameraStop": "Arrêter",
+    "cameraUnavailable": "Caméra indisponible (HTTPS ou permission requis). Utilisez une photo ou HEX.",
+    "cameraDenied": "Accès caméra refusé.",
+    "photoLoad": "Choisir une photo",
+    "photoHint": "Touchez la photo pour prélever une couleur.",
+    "screenDropper": "Pipette écran",
+    "manualHex": "Code HEX",
+    "nearestTitle": "Nuances les plus proches",
+    "addSample": "Ajouter",
+    "sampleAdded": "Échantillon ajouté",
+    "sampleLabel": "Réf.",
+    "exportTitle": "Exporter la carte PNG",
+    "exportHint": "Carte mate minimaliste (1200×1500) avec codes et ratios WCAG.",
+    "exportDownload": "Télécharger PNG",
+    "exportShare": "Partager l’image",
+    "exportDone": "PNG enregistré",
+    "exportFooterRef": "Inclut un échantillon de référence",
+    "exportFooterNote": "CMJN estimé depuis sRGB",
+    "errorBanner": "Une erreur est survenue. Rechargez ou réinitialisez.",
+    "errorReload": "Recharger",
+    "errorReset": "Réinitialiser",
+    "customSwatch": "Réf.",
+    "trayFull": "4 cartes maximum. Retirez-en une.",
+    "clearedToast": "Plateau vidé",
+    "customCapNote": "Échantillon mis à jour"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Farbfächer",
+    "appDesc": "Matter Farbfächer mit feinem Papiergeräusch, WCAG-Kontrastvergleich, optionaler Referenz-Pipette und PNG-Export.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "deckStudio": "Papier & Tinte",
+    "deckMuted": "Sanfter Nebel",
+    "deckEarth": "Erdminerale",
+    "deckVivid": "Kräftiger Kontrast",
+    "fanStageLabel": "Interaktiver Farbfächer",
+    "fanSpread": "Öffnung",
+    "fanCollapse": "Schließen",
+    "fanExpand": "Auffächern",
+    "trayTitle": "Vergleich",
+    "trayHint": "Karte antippen, um bis zu 4 Farbtöne nebeneinander zu prüfen.",
+    "trayEmpty": "Noch keine Karte gezogen. Unten tippen oder Ziehen drücken.",
+    "pullCard": "Ziehen",
+    "pulledCard": "Gezogen",
+    "removeCard": "Entfernen",
+    "clearTray": "Leeren",
+    "undoAction": "Zurück",
+    "moveLeft": "Links",
+    "moveRight": "Rechts",
+    "comparePair": "Kontrast",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Weiß",
+    "contrastBlack": "Tinte",
+    "copyValue": "Kopieren",
+    "copiedToast": "Kopiert: {value}",
+    "shareAction": "Teilen",
+    "shareCopied": "Paletten-Link kopiert",
+    "shareFailed": "Kopieren fehlgeschlagen.",
+    "shareText": "Matte Farbpalette aus dem Farbfächer",
+    "pickAction": "Pipette",
+    "exportAction": "PNG-Export",
+    "soundOn": "Papierklang an",
+    "soundOff": "Papierklang aus",
+    "helpLead": "Matte Farbkarten wie ein echter Fächer. Bis zu 4 Karten auf WCAG-Kontrast prüfen und als PNG-Karte speichern.",
+    "helpFan": "Mit dem Daumen über den Fächer streichen für sanftes Papiergeräusch. Per **Ziehen** in die Ablage legen.",
+    "helpColors": "Zeigt HEX, RGB, HSL und **CMYK-Näherung** (sRGB). Zum Kopieren anklicken.",
+    "helpCamera": "**Pipette**: Kamera, lokales Foto oder HEX. **Lichtabhängig, nur als Referenz.** Keine Uploads.",
+    "helpShare": "**Teilen** speichert IDs im `#`-Fragment. **PNG-Export** erstellt lokal eine 1200×1500-Karte.",
+    "helpMoreLink": "Weitere Apps von TaiOne ↗",
+    "pickerTitle": "Referenz-Pipette",
+    "pickerDisclaimer": "Abhängig von Licht, Kamera und Display. Nur zur Orientierung, nicht kalibriert. Keine Uploads.",
+    "cameraStart": "Kamera starten",
+    "cameraStop": "Stoppen",
+    "cameraUnavailable": "Kamera nicht verfügbar (HTTPS/Erlaubnis nötig). Foto oder HEX nutzen.",
+    "cameraDenied": "Kamerazugriff verweigert.",
+    "photoLoad": "Foto wählen",
+    "photoHint": "Auf das Foto tippen, um einen Referenzton aufzunehmen.",
+    "screenDropper": "Bildschirm-Pipette",
+    "manualHex": "HEX-Eingabe",
+    "nearestTitle": "Ähnlichste Fächerkarten",
+    "addSample": "Hinzufügen",
+    "sampleAdded": "Referenzton hinzugefügt",
+    "sampleLabel": "Ref.",
+    "exportTitle": "PNG-Farbkarte exportieren",
+    "exportHint": "Minimale matte Farbkarte (1200×1500) mit Codes und WCAG-Verhältnis.",
+    "exportDownload": "PNG laden",
+    "exportShare": "Bild teilen",
+    "exportDone": "PNG gespeichert",
+    "exportFooterRef": "Mit Referenzprobe · nur Orientierung",
+    "exportFooterNote": "CMYK ist eine sRGB-Näherung",
+    "errorBanner": "Ein Fehler ist aufgetreten. Neu laden oder zurücksetzen.",
+    "errorReload": "Neu laden",
+    "errorReset": "Zurücksetzen",
+    "customSwatch": "Ref.",
+    "trayFull": "Maximal 4 Karten. Bitte eine entfernen.",
+    "clearedToast": "Ablage geleert",
+    "customCapNote": "Referenz aktualisiert"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Mazzetta colori",
+    "appDesc": "Mazzetta opaca a ventaglio con suono di carta, contrasto WCAG, contagocce opzionale ed export PNG.",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "deckStudio": "Carta e inchiostro",
+    "deckMuted": "Nebbia opaca",
+    "deckEarth": "Terra minerale",
+    "deckVivid": "Contrasto vivo",
+    "fanStageLabel": "Mazzetta colori interattiva",
+    "fanSpread": "Apertura",
+    "fanCollapse": "Chiudi",
+    "fanExpand": "Apri",
+    "trayTitle": "Confronta",
+    "trayHint": "Tocca una scheda per confrontare fino a 4 colori.",
+    "trayEmpty": "Nessuna scheda estratta. Tocca in basso o premi Estrai.",
+    "pullCard": "Estrai",
+    "pulledCard": "Aggiunta",
+    "removeCard": "Rimuovi",
+    "clearTray": "Svuota",
+    "undoAction": "Annulla",
+    "moveLeft": "Sinistra",
+    "moveRight": "Destra",
+    "comparePair": "Contrasto",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Bianco",
+    "contrastBlack": "Inchiostro",
+    "copyValue": "Copia",
+    "copiedToast": "Copiato: {value}",
+    "shareAction": "Condividi",
+    "shareCopied": "Link copiato",
+    "shareFailed": "Impossibile copiare il link.",
+    "shareText": "Guarda questa palette opaca",
+    "pickAction": "Campione",
+    "exportAction": "Esporta PNG",
+    "soundOn": "Suono carta attivo",
+    "soundOff": "Suono disattivo",
+    "helpLead": "Sfoglia schede opache a ventaglio, confronta fino a 4 tinte WCAG ed esporta una scheda PNG.",
+    "helpFan": "Scorri con il pollice per sentire il lieve fruscio della carta. Premi **Estrai** per confrontare.",
+    "helpColors": "Mostra HEX, RGB, HSL e **CMYK approssimato**. Tocca un valore per copiarlo.",
+    "helpCamera": "**Campione** offre fotocamera, foto locale e HEX. **Dipende da luce e schermo; solo riferimento.** Zero upload.",
+    "helpShare": "**Condividi** salva la selezione in `#`. **Esporta PNG** crea una scheda 1200×1500 offline.",
+    "helpMoreLink": "Altre app di TaiOne ↗",
+    "pickerTitle": "Campionatore di riferimento",
+    "pickerDisclaimer": "Influenzato da luce, lente e display. Solo riferimento cromatico, non calibrato. Nessun caricamento.",
+    "cameraStart": "Apri fotocamera",
+    "cameraStop": "Ferma",
+    "cameraUnavailable": "Fotocamera non disponibile (serve HTTPS o permesso). Usa foto o HEX.",
+    "cameraDenied": "Permesso fotocamera negato.",
+    "photoLoad": "Carica foto",
+    "photoHint": "Tocca la foto per prelevare un colore.",
+    "screenDropper": "Contagocce",
+    "manualHex": "Codice HEX",
+    "nearestTitle": "Schede più vicine",
+    "addSample": "Aggiungi",
+    "sampleAdded": "Campione aggiunto",
+    "sampleLabel": "Rif.",
+    "exportTitle": "Esporta scheda PNG",
+    "exportHint": "Scheda opaca minimale (1200×1500) con codici e contrasto WCAG.",
+    "exportDownload": "Scarica PNG",
+    "exportShare": "Condividi immagine",
+    "exportDone": "PNG salvato",
+    "exportFooterRef": "Include campione di riferimento",
+    "exportFooterNote": "CMYK approssimato da sRGB",
+    "errorBanner": "Si è verificato un errore. Ricarica o reimposta.",
+    "errorReload": "Ricarica",
+    "errorReset": "Reimposta",
+    "customSwatch": "Rif.",
+    "trayFull": "Massimo 4 schede. Rimuovine una.",
+    "clearedToast": "Vassoio svuotato",
+    "customCapNote": "Campione aggiornato"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Цветовой веер",
+    "appDesc": "Матовый цветовой веер с тихим звуком бумаги, проверкой контраста WCAG, пипеткой и экспортом PNG.",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "deckStudio": "Бумага и тушь",
+    "deckMuted": "Приглушённый",
+    "deckEarth": "Земля и камень",
+    "deckVivid": "Яркий контраст",
+    "fanStageLabel": "Интерактивный цветовой веер",
+    "fanSpread": "Раскрытие",
+    "fanCollapse": "Сложить",
+    "fanExpand": "Раскрыть",
+    "trayTitle": "Сравнение",
+    "trayHint": "Нажмите на карточку, чтобы сравнить до 4 оттенков.",
+    "trayEmpty": "Карточки не выбраны. Нажмите ниже или «Взять».",
+    "pullCard": "Взять",
+    "pulledCard": "Добавлена",
+    "removeCard": "Убрать",
+    "clearTray": "Очистить",
+    "undoAction": "Отмена",
+    "moveLeft": "Влево",
+    "moveRight": "Вправо",
+    "comparePair": "Контраст",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Белый",
+    "contrastBlack": "Чернила",
+    "copyValue": "Копир.",
+    "copiedToast": "Скопировано: {value}",
+    "shareAction": "Поделиться",
+    "shareCopied": "Ссылка скопирована",
+    "shareFailed": "Не удалось скопировать ссылку.",
+    "shareText": "Матовая палитра из цветового веера",
+    "pickAction": "Образец",
+    "exportAction": "Экспорт PNG",
+    "soundOn": "Звук бумаги вкл.",
+    "soundOff": "Звук выкл.",
+    "helpLead": "Листайте матовые карточки как настоящий веер, сравнивайте до 4 цветов по WCAG и сохраняйте PNG-карточку.",
+    "helpFan": "Проведите пальцем по вееру, чтобы услышать лёгкое трение бумаги. Нажмите **Взять**, чтобы добавить в лоток.",
+    "helpColors": "Показывает HEX, RGB, HSL и **приближённый CMYK**. Нажмите на значение для копирования.",
+    "helpCamera": "**Образец**: камера, локальное фото или HEX. **Зависит от света и экрана; только для подбора.** Без загрузок.",
+    "helpShare": "**Поделиться** хранит набор в `#`. **Экспорт PNG** создаёт файл 1200×1500 офлайн.",
+    "helpMoreLink": "Другие приложения TaiOne ↗",
+    "pickerTitle": "Пипетка-ориентир",
+    "pickerDisclaimer": "Зависит от экрана, камеры и освещения. Только для ориентира, без калибровки. Без отправки данных.",
+    "cameraStart": "Открыть камеру",
+    "cameraStop": "Стоп",
+    "cameraUnavailable": "Камера недоступна (нужен HTTPS или доступ). Используйте фото или HEX.",
+    "cameraDenied": "Доступ к камере отклонён.",
+    "photoLoad": "Выбрать фото",
+    "photoHint": "Нажмите на фото, чтобы взять оттенок.",
+    "screenDropper": "Пипетка экрана",
+    "manualHex": "Код HEX",
+    "nearestTitle": "Ближайшие карточки",
+    "addSample": "Добавить",
+    "sampleAdded": "Образец добавлен",
+    "sampleLabel": "Обр.",
+    "exportTitle": "Экспорт карточки PNG",
+    "exportHint": "Минималистичная матовая карточка (1200×1500) с кодами и контрастом WCAG.",
+    "exportDownload": "Скачать PNG",
+    "exportShare": "Поделиться PNG",
+    "exportDone": "PNG сохранён",
+    "exportFooterRef": "Содержит образец · ориентировочно",
+    "exportFooterNote": "CMYK рассчитан приблизительно",
+    "errorBanner": "Произошла ошибка. Перезагрузите или сбросьте данные.",
+    "errorReload": "Обновить",
+    "errorReset": "Сбросить",
+    "customSwatch": "Обр.",
+    "trayFull": "Максимум 4 карточки. Сначала уберите одну.",
+    "clearedToast": "Лоток очищен",
+    "customCapNote": "Образец обновлён"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Renk Yelpazesi",
+    "appDesc": "Hafif kağıt sürtünme sesli mat renk yelpazesi, WCAG kontrast karşılaştırma ve PNG dışa aktarma.",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "deckStudio": "Kağıt & Mürekkep",
+    "deckMuted": "Mat Sis",
+    "deckEarth": "Toprak Mineral",
+    "deckVivid": "Canlı Kontrast",
+    "fanStageLabel": "Etkileşimli renk yelpazesi",
+    "fanSpread": "Açıklık",
+    "fanCollapse": "Topla",
+    "fanExpand": "Aç",
+    "trayTitle": "Karşılaştır",
+    "trayHint": "En fazla 4 kartı yan yana karşılaştırmak için dokunun.",
+    "trayEmpty": "Henüz kart yok. Aşağıdan dokunun veya Çek’e basın.",
+    "pullCard": "Çek",
+    "pulledCard": "Eklendi",
+    "removeCard": "Kaldır",
+    "clearTray": "Temizle",
+    "undoAction": "Geri al",
+    "moveLeft": "Sola",
+    "moveRight": "Sağa",
+    "comparePair": "Kontrast",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Beyaz",
+    "contrastBlack": "Mürekkep",
+    "copyValue": "Kopyala",
+    "copiedToast": "Kopyalandı: {value}",
+    "shareAction": "Paylaş",
+    "shareCopied": "Bağlantı kopyalandı",
+    "shareFailed": "Bağlantı kopyalanamadı.",
+    "shareText": "Bu mat renk paletine göz atın",
+    "pickAction": "Örnek al",
+    "exportAction": "PNG indir",
+    "soundOn": "Kağıt sesi açık",
+    "soundOff": "Sessiz",
+    "helpLead": "Mat kartları gerçek yelpaze gibi kaydırın, 4 rengi WCAG ile karşılaştırıp PNG kartı kaydedin.",
+    "helpFan": "Başparmağınızla kaydırarak hafif kağıt sesini duyun. **Çek** ile tepsiye ekleyin.",
+    "helpColors": "HEX, RGB, HSL ve **yaklaşık CMYK** gösterir. Kopyalamak için değere dokunun.",
+    "helpCamera": "**Örnek al** kamera, yerel fotoğraf veya HEX sunar. **Işığa bağlıdır; yalnızca eşleştirme referansıdır.** Yükleme yok.",
+    "helpShare": "**Paylaş** paleti `#` içinde tutar. **PNG indir** cihazda 1200×1500 kart üretir.",
+    "helpMoreLink": "TaiOne’ın diğer uygulamaları ↗",
+    "pickerTitle": "Referans Seçici",
+    "pickerDisclaimer": "Ekran ve ortam ışığından etkilenir. Yalnızca referans içindir; kalibre ölçüm değildir. Yükleme yapılmaz.",
+    "cameraStart": "Kamerayı aç",
+    "cameraStop": "Durdur",
+    "cameraUnavailable": "Kamera kullanılamıyor (HTTPS/izin gerekir). Fotoğraf veya HEX kullanın.",
+    "cameraDenied": "Kamera izni reddedildi.",
+    "photoLoad": "Fotoğraf seç",
+    "photoHint": "Renk almak için fotoğrafa dokunun.",
+    "screenDropper": "Ekran damlalığı",
+    "manualHex": "HEX kodu",
+    "nearestTitle": "En yakın kartlar",
+    "addSample": "Ekle",
+    "sampleAdded": "Örnek eklendi",
+    "sampleLabel": "Ref.",
+    "exportTitle": "PNG kartını dışa aktar",
+    "exportHint": "HEX, RGB, HSL, yaklaşık CMYK ve WCAG oranlı 1200×1500 kart.",
+    "exportDownload": "PNG indir",
+    "exportShare": "Görseli paylaş",
+    "exportDone": "PNG kaydedildi",
+    "exportFooterRef": "Referans örneği içerir",
+    "exportFooterNote": "CMYK ekran yaklaşımıdır",
+    "errorBanner": "Bir hata oluştu. Yenileyin veya sıfırlayın.",
+    "errorReload": "Yenile",
+    "errorReset": "Sıfırla",
+    "customSwatch": "Ref.",
+    "trayFull": "En fazla 4 kart. Önce birini kaldırın.",
+    "clearedToast": "Tepsi temizlendi",
+    "customCapNote": "Örnek güncellendi"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "مروحة الألوان",
+    "appDesc": "مروحة بطاقات ألوان مطفية مع صوت ورق خفيف، ومقارنة تباين WCAG، وقطارة مرجعية وتصدير PNG.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "deckStudio": "ورق وحبر",
+    "deckMuted": "ضباب هادئ",
+    "deckEarth": "تراب ومعادن",
+    "deckVivid": "تباين واضح",
+    "fanStageLabel": "مروحة ألوان تفاعلية",
+    "fanSpread": "الفتح",
+    "fanCollapse": "طي",
+    "fanExpand": "بسط",
+    "trayTitle": "مقارنة",
+    "trayHint": "اضغط على بطاقة لسحب حتى 4 ألوان جنبًا إلى جنب.",
+    "trayEmpty": "لم تُسحب أي بطاقة بعد. اضغط أدناه أو اختر سحب.",
+    "pullCard": "سحب",
+    "pulledCard": "مضافة",
+    "removeCard": "إزالة",
+    "clearTray": "مسح",
+    "undoAction": "تراجع",
+    "moveLeft": "يسار",
+    "moveRight": "يمين",
+    "comparePair": "التباين",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "أبيض",
+    "contrastBlack": "حبر",
+    "copyValue": "نسخ",
+    "copiedToast": "تم نسخ {value}",
+    "shareAction": "مشاركة",
+    "shareCopied": "تم نسخ الرابط",
+    "shareFailed": "تعذّر نسخ الرابط.",
+    "shareText": "لوحة ألوان مطفية من مروحة الألوان",
+    "pickAction": "التقاط",
+    "exportAction": "تصدير PNG",
+    "soundOn": "صوت الورق يعمل",
+    "soundOff": "الصوت مكتوم",
+    "helpLead": "تصفّح بطاقات مطفية كمروحة حقيقية وقارن حتى 4 ألوان وفق WCAG وصدّر بطاقة PNG.",
+    "helpFan": "اسحب بالإبهام لسماع احتكاك الورق الخفيف، ثم اضغط **سحب** لإضافتها للمقارنة.",
+    "helpColors": "يعرض HEX وRGB وHSL و**CMYK التقريبية**. اضغط على أي قيمة لنسخها.",
+    "helpCamera": "يوفر **التقاط** الكاميرا أو صورة محلية أو HEX. **تتأثر بالإضاءة والشاشة؛ للمطابقة المرجعية فقط.** بدون رفع.",
+    "helpShare": "**مشاركة** تحفظ الرموز في `#`. **تصدير PNG** ينشئ صورة 1200×1500 محليًا.",
+    "helpMoreLink": "تطبيقات أخرى من TaiOne ↗",
+    "pickerTitle": "التقاط مرجعي",
+    "pickerDisclaimer": "يتأثر بالإضاءة والشاشة والعدسة. للمرجع البصري فقط وليس معايرة احترافية. معالجة محلية بدون رفع.",
+    "cameraStart": "فتح الكاميرا",
+    "cameraStop": "إيقاف",
+    "cameraUnavailable": "الكاميرا غير متاحة (يلزم HTTPS أو إذن). استخدم صورة أو HEX.",
+    "cameraDenied": "تم رفض إذن الكاميرا.",
+    "photoLoad": "اختيار صورة",
+    "photoHint": "اضغط على الصورة لالتقاط لون.",
+    "screenDropper": "قطارة الشاشة",
+    "manualHex": "رمز HEX",
+    "nearestTitle": "أقرب البطاقات",
+    "addSample": "إضافة",
+    "sampleAdded": "تمت إضافة العينة",
+    "sampleLabel": "عينة",
+    "exportTitle": "تصدير بطاقة PNG",
+    "exportHint": "بطاقة مطفية بسيطة (1200×1500) مع الرموز ونسب WCAG.",
+    "exportDownload": "تنزيل PNG",
+    "exportShare": "مشاركة الصورة",
+    "exportDone": "تم حفظ PNG",
+    "exportFooterRef": "تتضمن عينة مرجعية",
+    "exportFooterNote": "قيم CMYK تقريبية",
+    "errorBanner": "حدث خطأ غير متوقع. أعد التحميل أو إعادة التعيين.",
+    "errorReload": "إعادة تحميل",
+    "errorReset": "إعادة تعيين",
+    "customSwatch": "عينة",
+    "trayFull": "الحد الأقصى 4 بطاقات. أزل واحدة أولًا.",
+    "clearedToast": "تم إفراغ الشريط",
+    "customCapNote": "تم تحديث العينة"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "रंग स्वॉच पंखा",
+    "appDesc": "हल्की कागज़ ध्वनि वाला मैट स्वॉच पंखा, WCAG कंट्रास्ट तुलना और PNG कार्ड निर्यात।",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "deckStudio": "कागज़ व स्याही",
+    "deckMuted": "सौम्य धुंध",
+    "deckEarth": "पृथ्वी खनिज",
+    "deckVivid": "तीव्र कंट्रास्ट",
+    "fanStageLabel": "इंटरैक्टिव रंग स्वॉच पंखा",
+    "fanSpread": "फैलाव",
+    "fanCollapse": "समेटें",
+    "fanExpand": "फैलाएँ",
+    "trayTitle": "तुलना",
+    "trayHint": "4 कार्ड तक साथ तुलना करने के लिए टैप करें।",
+    "trayEmpty": "अभी कोई कार्ड नहीं है। नीचे टैप करें या निकालें दबाएँ।",
+    "pullCard": "निकालें",
+    "pulledCard": "जुड़ा हुआ",
+    "removeCard": "हटाएँ",
+    "clearTray": "साफ़ करें",
+    "undoAction": "पूर्ववत",
+    "moveLeft": "बाएँ",
+    "moveRight": "दाएँ",
+    "comparePair": "कंट्रास्ट",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "सफ़ेद",
+    "contrastBlack": "स्याही",
+    "copyValue": "कॉपी",
+    "copiedToast": "{value} कॉपी हुआ",
+    "shareAction": "साझा करें",
+    "shareCopied": "लिंक कॉपी हुआ",
+    "shareFailed": "कॉपी नहीं हो सका।",
+    "shareText": "इस मैट रंग पैलेट को देखें",
+    "pickAction": "रंग चुनें",
+    "exportAction": "PNG सहेजें",
+    "soundOn": "कागज़ ध्वनि चालू",
+    "soundOff": "ध्वनि बंद",
+    "helpLead": "असली पंखे की तरह मैट कार्ड घुमाएँ, 4 रंगों की WCAG तुलना करें और PNG सहेजें।",
+    "helpFan": "अंगूठे से स्वाइप कर हल्की कागज़ ध्वनि सुनें। **निकालें** दबाकर ट्रे में जोड़ें।",
+    "helpColors": "HEX, RGB, HSL और **लगभग CMYK** दिखता है। कॉपी करने के लिए टैप करें।",
+    "helpCamera": "**रंग चुनें** में कैमरा, फ़ोटो या HEX शामिल है। **रोशनी के अनुसार बदलता है; केवल संदर्भ हेतु।** कोई अपलोड नहीं।",
+    "helpShare": "**साझा करें** `#` में लिंक सहेजता है। **PNG सहेजें** डिवाइस में 1200×1500 कार्ड बनाता है।",
+    "helpMoreLink": "TaiOne के अन्य ऐप ↗",
+    "pickerTitle": "संदर्भ रंग चयन",
+    "pickerDisclaimer": "स्क्रीन व रोशनी पर निर्भर। केवल मिलान संदर्भ के लिए; कैलिब्रेटेड नहीं। कोई अपलोड नहीं।",
+    "cameraStart": "कैमरा खोलें",
+    "cameraStop": "रोकें",
+    "cameraUnavailable": "कैमरा उपलब्ध नहीं (HTTPS/अनुमति आवश्यक)। फ़ोटो या HEX उपयोग करें।",
+    "cameraDenied": "कैमरा अनुमति अस्वीकार की गई।",
+    "photoLoad": "फ़ोटो चुनें",
+    "photoHint": "रंग लेने के लिए फ़ोटो पर टैप करें।",
+    "screenDropper": "स्क्रीन ड्रॉपर",
+    "manualHex": "HEX कोड",
+    "nearestTitle": "निकटतम कार्ड",
+    "addSample": "जोड़ें",
+    "sampleAdded": "संदर्भ रंग जोड़ा गया",
+    "sampleLabel": "संदर्भ",
+    "exportTitle": "PNG कार्ड निर्यात",
+    "exportHint": "कोड और WCAG अनुपात के साथ 1200×1500 मैट कार्ड।",
+    "exportDownload": "PNG डाउनलोड",
+    "exportShare": "छवि साझा करें",
+    "exportDone": "PNG सहेजा गया",
+    "exportFooterRef": "संदर्भ रंग शामिल",
+    "exportFooterNote": "CMYK अनुमानित है",
+    "errorBanner": "कोई त्रुटि हुई। पुनः लोड या रीसेट करें।",
+    "errorReload": "पुनः लोड",
+    "errorReset": "रीसेट करें",
+    "customSwatch": "संदर्भ",
+    "trayFull": "अधिकतम 4 कार्ड। पहले एक हटाएँ।",
+    "clearedToast": "ट्रे साफ़ हो गई",
+    "customCapNote": "संदर्भ अपडेट हुआ"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "রঙের ফ্যান কার্ড",
+    "appDesc": "হালকা কাগজের শব্দসহ ম্যাট রঙের ফ্যান, WCAG কনট্রাস্ট তুলনা ও PNG কার্ড এক্সপোর্ট।",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "deckStudio": "কাগজ ও কালি",
+    "deckMuted": "মৃদু কুয়াশা",
+    "deckEarth": "মাটি খনিজ",
+    "deckVivid": "উজ্জ্বল কনট্রাস্ট",
+    "fanStageLabel": "ইন্টারঅ্যাক্টিভ রঙের ফ্যান",
+    "fanSpread": "বিস্তার",
+    "fanCollapse": "গুটিয়ে নিন",
+    "fanExpand": "মেলুন",
+    "trayTitle": "তুলনা",
+    "trayHint": "সর্বোচ্চ ৪টি কার্ড পাশাপাশি তুলনা করতে ট্যাপ করুন।",
+    "trayEmpty": "এখনো কোনো কার্ড নেই। নিচে ট্যাপ করুন বা তুলুন চাপুন।",
+    "pullCard": "তুলুন",
+    "pulledCard": "যুক্ত",
+    "removeCard": "সরান",
+    "clearTray": "মুছুন",
+    "undoAction": "পূর্বাবস্থা",
+    "moveLeft": "বামে",
+    "moveRight": "ডানে",
+    "comparePair": "কনট্রাস্ট",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "সাদা",
+    "contrastBlack": "কালি",
+    "copyValue": "কপি",
+    "copiedToast": "কপি হয়েছে: {value}",
+    "shareAction": "শেয়ার",
+    "shareCopied": "লিংক কপি হয়েছে",
+    "shareFailed": "কপি করা যায়নি।",
+    "shareText": "এই ম্যাট রঙের প্যালেটটি দেখুন",
+    "pickAction": "নমুনা",
+    "exportAction": "PNG সেভ",
+    "soundOn": "কাগজের শব্দ চালু",
+    "soundOff": "নীরব",
+    "helpLead": "আসল ফ্যানের মতো কার্ড ঘোরান, ৪টি রঙের WCAG তুলনা করুন ও PNG কার্ড বানান।",
+    "helpFan": "আঙুলে স্লাইড করে কাগজের মৃদু শব্দ শুনুন। **তুলুন** চেপে ট্রেতে নিন।",
+    "helpColors": "HEX, RGB, HSL ও **আনুমানিক CMYK** দেখায়। কপি করতে ট্যাপ করুন।",
+    "helpCamera": "**নমুনা** ক্যামেরা, ছবি বা HEX দেয়। **আলো অনুযায়ী বদলায়; শুধু রেফারেন্স।** আপলোড নেই।",
+    "helpShare": "**শেয়ার** `#` অংশে রাখে। **PNG সেভ** অফলাইনে 1200×1500 কার্ড তৈরি করে।",
+    "helpMoreLink": "TaiOne-এর আরও অ্যাপ ↗",
+    "pickerTitle": "রেফারেন্স পিকার",
+    "pickerDisclaimer": "আলো ও স্ক্রিনের ওপর নির্ভরশীল। শুধু মিলানোর রেফারেন্স; ক্যালিব্রেটেড নয়। কোনো আপলোড নেই।",
+    "cameraStart": "ক্যামেরা খুলুন",
+    "cameraStop": "বন্ধ করুন",
+    "cameraUnavailable": "ক্যামেরা পাওয়া যাচ্ছে না (HTTPS বা অনুমতি প্রয়োজন)। ছবি বা HEX ব্যবহার করুন।",
+    "cameraDenied": "ক্যামেরার অনুমতি দেওয়া হয়নি।",
+    "photoLoad": "ছবি নির্বাচন",
+    "photoHint": "রঙ নিতে ছবিতে ট্যাপ করুন।",
+    "screenDropper": "স্ক্রিন ড্রপার",
+    "manualHex": "HEX কোড",
+    "nearestTitle": "কাছাকাছি কার্ড",
+    "addSample": "যোগ করুন",
+    "sampleAdded": "নমুনা যোগ হয়েছে",
+    "sampleLabel": "নমুনা",
+    "exportTitle": "PNG কার্ড এক্সপোর্ট",
+    "exportHint": "কোড ও WCAG অনুপাতসহ 1200×1500 ম্যাট কার্ড।",
+    "exportDownload": "PNG ডাউনলোড",
+    "exportShare": "ছবি শেয়ার",
+    "exportDone": "PNG সেভ হয়েছে",
+    "exportFooterRef": "রেফারেন্স নমুনা অন্তর্ভুক্ত",
+    "exportFooterNote": "CMYK আনুমানিক মান",
+    "errorBanner": "একটি ত্রুটি হয়েছে। রিলোড বা রিসেট করুন।",
+    "errorReload": "রিলোড",
+    "errorReset": "রিসেট",
+    "customSwatch": "নমুনা",
+    "trayFull": "সর্বোচ্চ ৪টি কার্ড। আগে একটি সরান।",
+    "clearedToast": "ট্রে খালি করা হয়েছে",
+    "customCapNote": "নমুনা আপডেট হয়েছে"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Kipas Warna",
+    "appDesc": "Kipas swatch matte dengan efek suara kertas halus, kontras WCAG, pipet opsional, dan ekspor PNG.",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "deckStudio": "Kertas & Tinta",
+    "deckMuted": "Kabut Lembut",
+    "deckEarth": "Mineral Bumi",
+    "deckVivid": "Kontras Cerah",
+    "fanStageLabel": "Kipas warna interaktif",
+    "fanSpread": "Bentang",
+    "fanCollapse": "Tutup",
+    "fanExpand": "Buka",
+    "trayTitle": "Bandingkan",
+    "trayHint": "Ketuk kartu untuk membandingkan hingga 4 warna berdampingan.",
+    "trayEmpty": "Belum ada kartu. Ketuk di bawah atau tekan Tarik.",
+    "pullCard": "Tarik",
+    "pulledCard": "Ditambah",
+    "removeCard": "Hapus",
+    "clearTray": "Kosongkan",
+    "undoAction": "Urungkan",
+    "moveLeft": "Kiri",
+    "moveRight": "Kanan",
+    "comparePair": "Kontras",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Putih",
+    "contrastBlack": "Tinta",
+    "copyValue": "Salin",
+    "copiedToast": "Disalin: {value}",
+    "shareAction": "Bagikan",
+    "shareCopied": "Tautan disalin",
+    "shareFailed": "Gagal menyalin tautan.",
+    "shareText": "Lihat palet warna matte ini",
+    "pickAction": "Sampel",
+    "exportAction": "Ekspor PNG",
+    "soundOn": "Suara kertas aktif",
+    "soundOff": "Senyap",
+    "helpLead": "Geser kartu matte layaknya kipas asli, bandingkan 4 warna WCAG, lalu simpan kartu PNG.",
+    "helpFan": "Usap dengan ibu jari untuk mendengar gesekan kertas. Tekan **Tarik** untuk membandingkan.",
+    "helpColors": "Menampilkan HEX, RGB, HSL, dan **CMYK perkiraan**. Ketuk nilai untuk menyalin.",
+    "helpCamera": "**Sampel** mendukung kamera, foto lokal, dan HEX. **Dipengaruhi cahaya; hanya referensi padanan.** Tanpa unggahan.",
+    "helpShare": "**Bagikan** menyimpan kode di `#`. **Ekspor PNG** membuat kartu 1200×1500 luring.",
+    "helpMoreLink": "Aplikasi lain dari TaiOne ↗",
+    "pickerTitle": "Pemilih Referensi",
+    "pickerDisclaimer": "Dipengaruhi layar dan cahaya sekitar. Hanya untuk referensi padanan, bukan kalibrasi. Tanpa unggahan.",
+    "cameraStart": "Buka kamera",
+    "cameraStop": "Hentikan",
+    "cameraUnavailable": "Kamera tidak tersedia (butuh HTTPS/izin). Gunakan foto atau HEX.",
+    "cameraDenied": "Izin kamera ditolak.",
+    "photoLoad": "Pilih foto",
+    "photoHint": "Ketuk foto untuk mengambil warna.",
+    "screenDropper": "Pipet layar",
+    "manualHex": "Kode HEX",
+    "nearestTitle": "Kartu terdekat",
+    "addSample": "Tambah",
+    "sampleAdded": "Sampel ditambahkan",
+    "sampleLabel": "Ref.",
+    "exportTitle": "Ekspor kartu PNG",
+    "exportHint": "Kartu matte minimalis (1200×1500) dengan kode dan rasio WCAG.",
+    "exportDownload": "Unduh PNG",
+    "exportShare": "Bagikan gambar",
+    "exportDone": "PNG tersimpan",
+    "exportFooterRef": "Termasuk sampel referensi",
+    "exportFooterNote": "CMYK adalah perkiraan layar",
+    "errorBanner": "Terjadi kesalahan. Muat ulang atau atur ulang.",
+    "errorReload": "Muat ulang",
+    "errorReset": "Atur ulang",
+    "customSwatch": "Ref.",
+    "trayFull": "Maksimal 4 kartu. Hapus satu dahulu.",
+    "clearedToast": "Baki dikosongkan",
+    "customCapNote": "Sampel diperbarui"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Quạt thẻ màu",
+    "appDesc": "Quạt màu mờ có tiếng giấy ma sát nhẹ, so sánh tương phản WCAG, ống hút màu tùy chọn và xuất PNG.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "deckStudio": "Giấy & Mực",
+    "deckMuted": "Sương dịu",
+    "deckEarth": "Đất khoáng",
+    "deckVivid": "Tương phản rõ",
+    "fanStageLabel": "Quạt thẻ màu tương tác",
+    "fanSpread": "Độ mở",
+    "fanCollapse": "Gấp lại",
+    "fanExpand": "Xòe ra",
+    "trayTitle": "So sánh",
+    "trayHint": "Chạm thẻ để rút tối đa 4 màu đặt cạnh nhau.",
+    "trayEmpty": "Chưa rút thẻ nào. Chạm bên dưới hoặc nhấn Rút thẻ.",
+    "pullCard": "Rút thẻ",
+    "pulledCard": "Đã rút",
+    "removeCard": "Gỡ",
+    "clearTray": "Xóa hết",
+    "undoAction": "Hoàn tác",
+    "moveLeft": "Sang trái",
+    "moveRight": "Sang phải",
+    "comparePair": "Tương phản",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "Trắng",
+    "contrastBlack": "Mực",
+    "copyValue": "Sao chép",
+    "copiedToast": "Đã sao chép {value}",
+    "shareAction": "Chia sẻ",
+    "shareCopied": "Đã sao chép liên kết",
+    "shareFailed": "Không thể sao chép liên kết.",
+    "shareText": "Xem bảng màu mờ này",
+    "pickAction": "Lấy màu",
+    "exportAction": "Xuất PNG",
+    "soundOn": "Bật tiếng giấy",
+    "soundOff": "Tắt tiếng",
+    "helpLead": "Vuốt quạt thẻ màu mờ như đồ thật, so sánh 4 màu WCAG và xuất thẻ PNG tối giản.",
+    "helpFan": "Vuốt ngang để nghe tiếng giấy cọ nhẹ. Nhấn **Rút thẻ** để đưa lên khay so sánh.",
+    "helpColors": "Hiện HEX, RGB, HSL và **CMYK xấp xỉ**. Chạm để sao chép.",
+    "helpCamera": "**Lấy màu** hỗ trợ camera, ảnh cục bộ và HEX. **Phụ thuộc ánh sáng; chỉ tham khảo phối màu.** Không tải lên.",
+    "helpShare": "**Chia sẻ** lưu mã màu sau dấu `#`. **Xuất PNG** tạo ảnh 1200×1500 ngoại tuyến.",
+    "helpMoreLink": "Ứng dụng khác của TaiOne ↗",
+    "pickerTitle": "Chọn màu tham khảo",
+    "pickerDisclaimer": "Chịu ảnh hưởng bởi ánh sáng và màn hình. Chỉ để tham khảo phối màu, không phải hiệu chuẩn. Không tải lên.",
+    "cameraStart": "Mở camera",
+    "cameraStop": "Dừng",
+    "cameraUnavailable": "Không mở được camera (cần HTTPS/quyền). Hãy dùng ảnh hoặc HEX.",
+    "cameraDenied": "Đã từ chối quyền camera.",
+    "photoLoad": "Chọn ảnh",
+    "photoHint": "Chạm vào ảnh để lấy màu.",
+    "screenDropper": "Ống hút màn hình",
+    "manualHex": "Mã HEX",
+    "nearestTitle": "Thẻ màu gần nhất",
+    "addSample": "Thêm",
+    "sampleAdded": "Đã thêm mẫu màu",
+    "sampleLabel": "Mẫu",
+    "exportTitle": "Xuất thẻ PNG",
+    "exportHint": "Thẻ màu mờ tối giản (1200×1500) kèm mã màu và tỉ lệ WCAG.",
+    "exportDownload": "Tải PNG",
+    "exportShare": "Chia sẻ ảnh",
+    "exportDone": "Đã lưu PNG",
+    "exportFooterRef": "Có mẫu tham khảo",
+    "exportFooterNote": "CMYK chỉ là xấp xỉ",
+    "errorBanner": "Đã xảy ra lỗi. Hãy tải lại hoặc đặt lại.",
+    "errorReload": "Tải lại",
+    "errorReset": "Đặt lại",
+    "customSwatch": "Mẫu",
+    "trayFull": "Tối đa 4 thẻ. Hãy gỡ bớt một thẻ.",
+    "clearedToast": "Đã xóa khay",
+    "customCapNote": "Đã cập nhật mẫu"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "พัดการ์ดสี",
+    "appDesc": "พัดการ์ดสีด้านพร้อมเสียงกระดาษเสียดสีเบา ๆ เทียบค่าคอนทราสต์ WCAG และส่งออก PNG",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "deckStudio": "กระดาษและหมึก",
+    "deckMuted": "หมอกละมุน",
+    "deckEarth": "แร่ดิน",
+    "deckVivid": "คอนทราสต์ชัด",
+    "fanStageLabel": "พัดการ์ดสีแบบโต้ตอบ",
+    "fanSpread": "กางพัด",
+    "fanCollapse": "หุบ",
+    "fanExpand": "กาง",
+    "trayTitle": "เปรียบเทียบ",
+    "trayHint": "แตะการ์ดเพื่อดึงมาเทียบสูงสุด 4 สี",
+    "trayEmpty": "ยังไม่ได้ดึงการ์ด แตะด้านล่างหรือกด ดึงการ์ด",
+    "pullCard": "ดึงการ์ด",
+    "pulledCard": "เพิ่มแล้ว",
+    "removeCard": "นำออก",
+    "clearTray": "ล้าง",
+    "undoAction": "เลิกทำ",
+    "moveLeft": "ซ้าย",
+    "moveRight": "ขวา",
+    "comparePair": "คอนทราสต์",
+    "cmykNote": "CMYK ≈",
+    "contrastWhite": "ขาว",
+    "contrastBlack": "หมึก",
+    "copyValue": "คัดลอก",
+    "copiedToast": "คัดลอกแล้ว: {value}",
+    "shareAction": "แชร์",
+    "shareCopied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "คัดลอกลิงก์ไม่สำเร็จ",
+    "shareText": "ดูชุดสีด้านชุดนี้",
+    "pickAction": "ดูดสี",
+    "exportAction": "ส่งออก PNG",
+    "soundOn": "เปิดเสียงกระดาษ",
+    "soundOff": "ปิดเสียง",
+    "helpLead": "กางการ์ดสีด้านเหมือนพัดจริง เทียบได้สูงสุด 4 สีตาม WCAG และบันทึกเป็น PNG",
+    "helpFan": "ใช้นิ้วปัดเพื่อฟังเสียงกระดาษเบา ๆ กด **ดึงการ์ด** เพื่อนำไปเปรียบเทียบ",
+    "helpColors": "แสดง HEX, RGB, HSL และ **CMYK โดยประมาณ** แตะเพื่อคัดลอก",
+    "helpCamera": "**ดูดสี** ใช้กล้อง รูปในเครื่อง หรือ HEX ได้ **ขึ้นอยู่กับแสง ใช้เพื่ออ้างอิงเท่านั้น** ไม่อัปโหลด",
+    "helpShare": "**แชร์** เก็บรหัสสีไว้หลัง `#` **ส่งออก PNG** สร้างการ์ด 1200×1500 บนเครื่อง",
+    "helpMoreLink": "แอปอื่นจาก TaiOne ↗",
+    "pickerTitle": "ตัวเลือกสีอ้างอิง",
+    "pickerDisclaimer": "ขึ้นกับแสง เลนส์ และหน้าจอ ใช้เพื่อจับคู่สีอ้างอิงเท่านั้น ไม่ได้ปรับเทียบสี ไม่อัปโหลด",
+    "cameraStart": "เปิดกล้อง",
+    "cameraStop": "หยุด",
+    "cameraUnavailable": "ใช้กล้องไม่ได้ (ต้องใช้ HTTPS/สิทธิ์) ใช้รูปหรือ HEX แทน",
+    "cameraDenied": "ไม่ได้รับอนุญาตใช้กล้อง",
+    "photoLoad": "เลือกรูปภาพ",
+    "photoHint": "แตะบนรูปเพื่อดูดสีอ้างอิง",
+    "screenDropper": "ดูดสีหน้าจอ",
+    "manualHex": "รหัส HEX",
+    "nearestTitle": "การ์ดสีที่ใกล้เคียง",
+    "addSample": "เพิ่ม",
+    "sampleAdded": "เพิ่มสีอ้างอิงแล้ว",
+    "sampleLabel": "อ้างอิง",
+    "exportTitle": "ส่งออกการ์ด PNG",
+    "exportHint": "การ์ดสีด้านมินิมอล (1200×1500) พร้อมรหัสสีและอัตรา WCAG",
+    "exportDownload": "ดาวน์โหลด PNG",
+    "exportShare": "แชร์รูปภาพ",
+    "exportDone": "บันทึก PNG แล้ว",
+    "exportFooterRef": "มีสีอ้างอิงรวมอยู่",
+    "exportFooterNote": "CMYK เป็นค่าประมาณบนหน้าจอ",
+    "errorBanner": "เกิดข้อผิดพลาด กรุณาโหลดใหม่หรือรีเซ็ต",
+    "errorReload": "โหลดใหม่",
+    "errorReset": "รีเซ็ต",
+    "customSwatch": "อ้างอิง",
+    "trayFull": "เทียบได้สูงสุด 4 สี โปรดนำออกก่อน",
+    "clearedToast": "ล้างถาดแล้ว",
+    "customCapNote": "อัปเดตสีอ้างอิงแล้ว"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure color math utilities for swatch-fan (zero dependencies).
+const SwatchColor = (() => {
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+  function normalizeHex(raw) {
+    if (typeof raw !== 'string') return null;
+    const cleaned = raw.trim().replace(/^#/, '').toUpperCase();
+    if (/^[0-9A-F]{3}$/.test(cleaned)) {
+      return '#' + cleaned.split('').map(c => c + c).join('');
+    }
+    if (/^[0-9A-F]{6}$/.test(cleaned)) {
+      return '#' + cleaned;
+    }
+    return null;
+  }
+
+  function hexToRgb(hex) {
+    const valid = normalizeHex(hex);
+    if (!valid) return null;
+    const n = parseInt(valid.slice(1), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgbToHex(r, g, b) {
+    const toByte = v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0');
+    return ('#' + toByte(r) + toByte(g) + toByte(b)).toUpperCase();
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = clamp(r, 0, 255) / 255;
+    const gn = clamp(g, 0, 255) / 255;
+    const bn = clamp(b, 0, 255) / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const delta = max - min;
+    let h = 0;
+    let s = 0;
+    const l = (max + min) / 2;
+    if (delta !== 0) {
+      s = delta / (1 - Math.abs(2 * l - 1));
+      if (max === rn) h = ((gn - bn) / delta) % 6;
+      else if (max === gn) h = (bn - rn) / delta + 2;
+      else h = (rn - gn) / delta + 4;
+      h = Math.round(h * 60);
+      if (h < 0) h += 360;
+    }
+    return {
+      h: h % 360,
+      s: Math.round(s * 100),
+      l: Math.round(l * 100)
+    };
+  }
+
+  // Device-independent naive sRGB-to-CMYK approximation (honestly labeled as approximate).
+  function rgbToCmyk(r, g, b) {
+    const rn = clamp(r, 0, 255) / 255;
+    const gn = clamp(g, 0, 255) / 255;
+    const bn = clamp(b, 0, 255) / 255;
+    const k = 1 - Math.max(rn, gn, bn);
+    if (k >= 0.9999) return { c: 0, m: 0, y: 0, k: 100 };
+    const inv = 1 - k;
+    return {
+      c: Math.round(((1 - rn - k) / inv) * 100),
+      m: Math.round(((1 - gn - k) / inv) * 100),
+      y: Math.round(((1 - bn - k) / inv) * 100),
+      k: Math.round(k * 100)
+    };
+  }
+
+  function channelLuminance(c) {
+    const s = clamp(c, 0, 255) / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  }
+
+  function luminance(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return 0;
+    return 0.2126 * channelLuminance(rgb.r) +
+      0.7152 * channelLuminance(rgb.g) +
+      0.0722 * channelLuminance(rgb.b);
+  }
+
+  function contrastRatio(hexA, hexB) {
+    const l1 = luminance(hexA);
+    const l2 = luminance(hexB);
+    const light = Math.max(l1, l2);
+    const dark = Math.min(l1, l2);
+    return (light + 0.05) / (dark + 0.05);
+  }
+
+  function wcagGrade(ratio) {
+    if (ratio >= 7) return { code: 'AAA', pass: true };
+    if (ratio >= 4.5) return { code: 'AA', pass: true };
+    if (ratio >= 3) return { code: 'AA-L', pass: true };
+    return { code: 'LOW', pass: false };
+  }
+
+  function inkFor(hex) {
+    const white = contrastRatio(hex, '#FFFFFF');
+    const dark = contrastRatio(hex, '#1A1C1A');
+    return dark >= white ? '#1A1C1A' : '#FFFFFF';
+  }
+
+  // Approximate CIE Lab (D65) for perceptually friendlier nearest-swatch matching.
+  function rgbToLab(r, g, b) {
+    const lr = channelLuminance(r);
+    const lg = channelLuminance(g);
+    const lb = channelLuminance(b);
+    const x = (0.4124564 * lr + 0.3575761 * lg + 0.1804375 * lb) / 0.95047;
+    const y = (0.2126729 * lr + 0.7151522 * lg + 0.0721750 * lb);
+    const z = (0.0193339 * lr + 0.1191920 * lg + 0.9503041 * lb) / 1.08883;
+    const f = t => t > 0.008856 ? Math.cbrt(t) : (7.787 * t + 16 / 116);
+    const fx = f(x);
+    const fy = f(y);
+    const fz = f(z);
+    return { l: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
+  }
+
+  function deltaE(hexA, hexB) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    if (!a || !b) return Infinity;
+    const la = rgbToLab(a.r, a.g, a.b);
+    const lb = rgbToLab(b.r, b.g, b.b);
+    const dl = la.l - lb.l;
+    const da = la.a - lb.a;
+    const db = la.b - lb.b;
+    return Math.sqrt(dl * dl + da * da + db * db);
+  }
+
+  function nearestSwatches(hex, swatches, limit = 3) {
+    const norm = normalizeHex(hex);
+    if (!norm || !Array.isArray(swatches)) return [];
+    return swatches
+      .map(swatch => ({ swatch, distance: deltaE(norm, swatch.hex) }))
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, limit);
+  }
+
+  function formatReadouts(hex) {
+    const norm = normalizeHex(hex) || '#808080';
+    const rgb = hexToRgb(norm);
+    const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    const cmyk = rgbToCmyk(rgb.r, rgb.g, rgb.b);
+    const onWhite = contrastRatio(norm, '#FFFFFF');
+    const onBlack = contrastRatio(norm, '#1A1C1A');
+    return {
+      hex: norm,
+      rgb,
+      hsl,
+      cmyk,
+      hexText: norm,
+      rgbText: `${rgb.r}, ${rgb.g}, ${rgb.b}`,
+      hslText: `${hsl.h}°, ${hsl.s}%, ${hsl.l}%`,
+      cmykText: `${cmyk.c}, ${cmyk.m}, ${cmyk.y}, ${cmyk.k}`,
+      onWhite,
+      onWhiteGrade: wcagGrade(onWhite),
+      onBlack,
+      onBlackGrade: wcagGrade(onBlack),
+      ink: inkFor(norm)
+    };
+  }
+
+  return {
+    normalizeHex,
+    hexToRgb,
+    rgbToHex,
+    rgbToHsl,
+    rgbToCmyk,
+    luminance,
+    contrastRatio,
+    wcagGrade,
+    inkFor,
+    deltaE,
+    nearestSwatches,
+    formatReadouts
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = SwatchColor;
+</script>
+<script>
+'use strict';
+
+// Curated matte swatch decks (4 decks × 20 cards = 80 original palettes).
+const SWATCH_DECKS = Object.freeze([
+  {
+    id: 'studio',
+    labelKey: 'deckStudio',
+    swatches: [
+      { id: 'ST-01', hex: '#F6F4EE', en: 'Cotton Paper', zh: '棉白紙' },
+      { id: 'ST-02', hex: '#EBE6DA', en: 'Raw Linen', zh: '生亞麻' },
+      { id: 'ST-03', hex: '#DCD5C6', en: 'Oatmeal', zh: '燕麥米' },
+      { id: 'ST-04', hex: '#C6BEB0', en: 'Stone Putty', zh: '灰泥石' },
+      { id: 'ST-05', hex: '#A49B8E', en: 'Driftwood', zh: '浮木灰' },
+      { id: 'ST-06', hex: '#7A746C', en: 'Warm Slate', zh: '暖石板' },
+      { id: 'ST-07', hex: '#4B4843', en: 'Graphite Ash', zh: '石墨灰' },
+      { id: 'ST-08', hex: '#262826', en: 'Pine Soot', zh: '松煙墨' },
+      { id: 'ST-09', hex: '#D8DFD4', en: 'Morning Mist', zh: '晨霧綠' },
+      { id: 'ST-10', hex: '#AEBFAA', en: 'Celadon', zh: '青瓷' },
+      { id: 'ST-11', hex: '#7B9481', en: 'Tea Leaf', zh: '霧茶綠' },
+      { id: 'ST-12', hex: '#4C6B5B', en: 'Deep Moss', zh: '深苔蘚' },
+      { id: 'ST-13', hex: '#2D473C', en: 'Cypress', zh: '檜木青' },
+      { id: 'ST-14', hex: '#C6D4DD', en: 'Porcelain Blue', zh: '瓷藍' },
+      { id: 'ST-15', hex: '#88A2B5', en: 'Harbor Haze', zh: '港霧藍' },
+      { id: 'ST-16', hex: '#4B677C', en: 'Indigo Wash', zh: '水洗靛' },
+      { id: 'ST-17', hex: '#2B3E52', en: 'Midnight Ink', zh: '夜墨藍' },
+      { id: 'ST-18', hex: '#E1C7B1', en: 'Bisque Clay', zh: '素燒陶' },
+      { id: 'ST-19', hex: '#BF8E6F', en: 'Cedar Kraft', zh: '杉牛皮' },
+      { id: 'ST-20', hex: '#8E5A42', en: 'Kiln Brick', zh: '窯磚褐' }
+    ]
+  },
+  {
+    id: 'muted',
+    labelKey: 'deckMuted',
+    swatches: [
+      { id: 'MT-01', hex: '#EFE4E1', en: 'Blush Chalk', zh: '粉筆櫻' },
+      { id: 'MT-02', hex: '#DEC1BC', en: 'Dusty Rose', zh: '乾燥玫瑰' },
+      { id: 'MT-03', hex: '#C59A96', en: 'Muted Mauve', zh: '煙藕粉' },
+      { id: 'MT-04', hex: '#A47171', en: 'Dried Fig', zh: '無花果' },
+      { id: 'MT-05', hex: '#7A4F53', en: 'Plum Ash', zh: '梅灰' },
+      { id: 'MT-06', hex: '#E6E1EB', en: 'Wisteria Fog', zh: '藤霧紫' },
+      { id: 'MT-07', hex: '#C6BBD3', en: 'Soft Iris', zh: '柔鳶尾' },
+      { id: 'MT-08', hex: '#9A8CAE', en: 'Twilight Lilac', zh: '暮丁香' },
+      { id: 'MT-09', hex: '#6E6381', en: 'Slate Plum', zh: '石板紫' },
+      { id: 'MT-10', hex: '#DCE4EB', en: 'Cloud Blue', zh: '雲灰藍' },
+      { id: 'MT-11', hex: '#AEC0CF', en: 'Nordic Fog', zh: '北歐霧' },
+      { id: 'MT-12', hex: '#7F99AE', en: 'Faded Denim', zh: '舊丹寧' },
+      { id: 'MT-13', hex: '#557084', en: 'Storm Grey', zh: '嵐藍灰' },
+      { id: 'MT-14', hex: '#D8E3DF', en: 'Eucalyptus', zh: '尤加利' },
+      { id: 'MT-15', hex: '#ACC3BC', en: 'Sea Glass', zh: '海玻璃' },
+      { id: 'MT-16', hex: '#7DA098', en: 'Fjord Green', zh: '峽灣綠' },
+      { id: 'MT-17', hex: '#F1E6CE', en: 'Butter Milk', zh: '奶酪黃' },
+      { id: 'MT-18', hex: '#DDC89F', en: 'Muted Straw', zh: '麥草米' },
+      { id: 'MT-19', hex: '#C5AA7E', en: 'Warm Sand', zh: '暖沙金' },
+      { id: 'MT-20', hex: '#9D8360', en: 'Dry Reed', zh: '枯蘆褐' }
+    ]
+  },
+  {
+    id: 'earth',
+    labelKey: 'deckEarth',
+    swatches: [
+      { id: 'EA-01', hex: '#F2ECE1', en: 'Sea Salt', zh: '海鹽' },
+      { id: 'EA-02', hex: '#E3D4BC', en: 'Sandstone', zh: '砂岩' },
+      { id: 'EA-03', hex: '#D4B68A', en: 'Desert Dune', zh: '沙丘' },
+      { id: 'EA-04', hex: '#C2955B', en: 'Raw Ochre', zh: '黃赭石' },
+      { id: 'EA-05', hex: '#A5723E', en: 'Amber Resin', zh: '琥珀膠' },
+      { id: 'EA-06', hex: '#E7C1AE', en: 'River Silt', zh: '河泥粉' },
+      { id: 'EA-07', hex: '#CC8A6B', en: 'Terracotta', zh: '赤陶橘' },
+      { id: 'EA-08', hex: '#AD6143', en: 'Burnt Sienna', zh: '焦赭紅' },
+      { id: 'EA-09', hex: '#86422C', en: 'Iron Oxide', zh: '鐵鏽棕' },
+      { id: 'EA-10', hex: '#5D3628', en: 'Roast Walnut', zh: '焙胡桃' },
+      { id: 'EA-11', hex: '#3E2720', en: 'Dark Espresso', zh: '深濃咖' },
+      { id: 'EA-12', hex: '#DCE0CF', en: 'Lichen', zh: '地衣' },
+      { id: 'EA-13', hex: '#B4BA94', en: 'Dry Sage', zh: '乾鼠尾草' },
+      { id: 'EA-14', hex: '#878E5E', en: 'Olive Leaf', zh: '橄欖葉' },
+      { id: 'EA-15', hex: '#5D663E', en: 'Forest Moss', zh: '林間苔' },
+      { id: 'EA-16', hex: '#38462E', en: 'Deep Pine', zh: '深松針' },
+      { id: 'EA-17', hex: '#8F9DA6', en: 'Pebble Mist', zh: '卵石霧' },
+      { id: 'EA-18', hex: '#5E6E78', en: 'River Shale', zh: '頁岩青' },
+      { id: 'EA-19', hex: '#3C464D', en: 'Basalt', zh: '玄武岩' },
+      { id: 'EA-20', hex: '#23282B', en: 'Obsidian', zh: '黑曜石' }
+    ]
+  },
+  {
+    id: 'vivid',
+    labelKey: 'deckVivid',
+    swatches: [
+      { id: 'VV-01', hex: '#C83E37', en: 'Vermilion', zh: '朱砂紅' },
+      { id: 'VV-02', hex: '#A82638', en: 'Crimson', zh: '茜草紅' },
+      { id: 'VV-03', hex: '#E0643B', en: 'Persimmon', zh: '熟柿橘' },
+      { id: 'VV-04', hex: '#E99430', en: 'Marigold', zh: '萬壽菊' },
+      { id: 'VV-05', hex: '#D9B126', en: 'Mustard Gold', zh: '芥末黃' },
+      { id: 'VV-06', hex: '#F2DC6D', en: 'Lemon Zest', zh: '檸檬黃' },
+      { id: 'VV-07', hex: '#6BA353', en: 'Spring Leaf', zh: '春芽綠' },
+      { id: 'VV-08', hex: '#1F8A5C', en: 'Emerald', zh: '祖母綠' },
+      { id: 'VV-09', hex: '#156B5E', en: 'Malachite', zh: '孔雀石' },
+      { id: 'VV-10', hex: '#1F8A9C', en: 'Lagoon Teal', zh: '潟湖青' },
+      { id: 'VV-11', hex: '#2E6FA3', en: 'Cerulean', zh: '天青藍' },
+      { id: 'VV-12', hex: '#1F4B99', en: 'Cobalt', zh: '鈷藍' },
+      { id: 'VV-13', hex: '#28327A', en: 'Ultramarine', zh: '群青' },
+      { id: 'VV-14', hex: '#5D4491', en: 'Iris Violet', zh: '菫紫' },
+      { id: 'VV-15', hex: '#8F3E7A', en: 'Mulberry', zh: '桑椹紫' },
+      { id: 'VV-16', hex: '#C44B78', en: 'Camellia', zh: '山茶桃' },
+      { id: 'VV-17', hex: '#F7F7F5', en: 'Pure Chalk', zh: '純白堊' },
+      { id: 'VV-18', hex: '#C8CCCE', en: 'Silver Ink', zh: '銀灰墨' },
+      { id: 'VV-19', hex: '#4B5257', en: 'Lead Grey', zh: '鉛灰' },
+      { id: 'VV-20', hex: '#15171A', en: 'Carbon Black', zh: '碳黑' }
+    ]
+  }
+]);
+
+const SWATCH_BY_ID = Object.freeze(
+  Object.fromEntries(
+    SWATCH_DECKS.flatMap(deck => deck.swatches.map(swatch => [swatch.id, { ...swatch, deckId: deck.id }]))
+  )
+);
+
+const ALL_SWATCHES = Object.freeze(
+  SWATCH_DECKS.flatMap(deck => deck.swatches.map(swatch => ({ ...swatch, deckId: deck.id })))
+);
+
+if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID, ALL_SWATCHES };
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const STORAGE_LANG = 'swatch-fan.language';
+  const STORAGE_SOUND = 'swatch-fan.sound';
+  const STORAGE_STATE = 'swatch-fan.state';
+  const SCHEMA_VERSION = 1;
+  const MAX_TRAY = 4;
+  const MAX_CUSTOM = 4;
+  const DEFAULT_DECK = 'studio';
+  const DEFAULT_TRAY = ['ST-11', 'ST-08', 'ST-02'];
+  const DEFAULT_FOCUS = 'ST-11';
+  const MORE_APPS_URL = 'https:' + '//peterkuo.github.io/webApps/';
+  const OFFICIAL_URL = 'https:' + '//peterkuo.github.io/swatch-fan/';
+
+  // Safe storage wrapper (only getItem/setItem/removeItem for archive isolation compatibility).
+  function readStore(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function writeStore(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* private mode or quota */ }
+  }
+  function removeStore(key) {
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+  }
+
+  // Global error escape hatch.
+  const errorBanner = el('errorBanner');
+  let errorShown = false;
+  function showErrorBanner() {
+    if (errorShown || !errorBanner) return;
+    errorShown = true;
+    errorBanner.hidden = false;
+  }
+  window.addEventListener('error', showErrorBanner);
+  window.addEventListener('unhandledrejection', showErrorBanner);
+  el('errorReload').onclick = () => { history.go(0); };
+  el('errorReset').onclick = () => {
+    removeStore(STORAGE_STATE);
+    removeStore(STORAGE_SOUND);
+    history.go(0);
+  };
+
+  // Language setup (18 languages, primary-language fallback to English).
+  const languageSelect = el('language');
+  let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  if (!langChoice) langChoice = matchLanguage(readStore(STORAGE_LANG));
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  function currentLang() {
+    return langChoice || detectLanguage(navigator.languages, navigator.language);
+  }
+  function dict() {
+    return messages[currentLang()] || messages.en;
+  }
+
+  // State
+  let soundEnabled = readStore(STORAGE_SOUND) !== '0';
+  let activeDeckId = DEFAULT_DECK;
+  let spread = 84; // 0..100
+  let focusedId = DEFAULT_FOCUS;
+  let trayIds = DEFAULT_TRAY.slice();
+  let customSwatches = []; // [{ id: 'CS-1', hex, custom: true, labelIndex }]
+  let customSeq = 1;
+  let undoStack = null; // saved trayIds before last clear
+  let sampleHex = '#7B9481';
+  let cameraStream = null;
+  let cameraRaf = 0;
+  let photoObjectUrl = null;
+  let photoLoaded = false;
+  let exportBlob = null;
+  let toastTimer = 0;
+  let lastBrushIndex = -1;
+  let lastBrushAt = 0;
+  let dragging = false;
+  let dragMoved = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let pointerIdActive = null;
+
+  // Paper friction Web Audio synthesizer (lazy init, auto-suspend when hidden).
+  let audioCtx = null;
+  let noiseBuffer = null;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      try {
+        audioCtx = new Ctx();
+        const len = Math.floor(audioCtx.sampleRate * 0.25);
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        // Slightly pink-ish matte paper grain noise
+        let b0 = 0, b1 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.72 * b0 + white * 0.28;
+          b1 = 0.4 * b1 + white * 0.6;
+          data[i] = (b0 + b1) * 0.5;
+        }
+      } catch {
+        return null;
+      }
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playPaperBrush(velocity = 0.5, indexRatio = 0.5) {
+    if (!soundEnabled) return;
+    const nowMs = performance.now();
+    if (nowMs - lastBrushAt < 26) return;
+    lastBrushAt = nowMs;
+    const ctx = ensureAudio();
+    if (!ctx || !noiseBuffer) return;
+    try {
+      const now = ctx.currentTime;
+      const noiseNode = ctx.createBufferSource();
+      noiseNode.buffer = noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      const clampedV = Math.max(0.15, Math.min(1, velocity));
+      filter.frequency.setValueAtTime(1100 + indexRatio * 750 + clampedV * 520, now);
+      filter.Q.setValueAtTime(2.6, now);
+
+      const gain = ctx.createGain();
+      const peak = 0.032 + clampedV * 0.04;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.034);
+
+      noiseNode.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      const offset = Math.random() * 0.14;
+      noiseNode.start(now, offset, 0.04);
+      noiseNode.stop(now + 0.042);
+    } catch { /* ignore audio errors */ }
+  }
+
+  function playCardPull(puttingBack = false) {
+    if (!soundEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx || !noiseBuffer) return;
+    try {
+      const now = ctx.currentTime;
+      const noiseNode = ctx.createBufferSource();
+      noiseNode.buffer = noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(puttingBack ? 950 : 1450, now);
+      filter.frequency.exponentialRampToValueAtTime(puttingBack ? 620 : 2100, now + 0.065);
+      filter.Q.setValueAtTime(1.8, now);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.058, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+
+      noiseNode.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noiseNode.start(now, Math.random() * 0.1, 0.09);
+      noiseNode.stop(now + 0.095);
+    } catch { /* ignore audio errors */ }
+  }
+
+  function suspendAudio() {
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }
+  function closeAudio() {
+    if (audioCtx) {
+      const closing = audioCtx;
+      audioCtx = null;
+      noiseBuffer = null;
+      closing.close().catch(() => {});
+    }
+  }
+
+  function vibrateTick() {
+    try {
+      if (soundEnabled && typeof navigator.vibrate === 'function') navigator.vibrate(4);
+    } catch { /* unsupported */ }
+  }
+
+  // Swatch lookup helpers
+  function swatchById(id) {
+    if (SWATCH_BY_ID[id]) return SWATCH_BY_ID[id];
+    return customSwatches.find(item => item.id === id) || null;
+  }
+
+  function swatchName(swatch) {
+    if (!swatch) return '';
+    if (swatch.custom) return `${dict().customSwatch} ${swatch.hex}`;
+    const lang = currentLang();
+    return (lang === 'zh-TW' || lang === 'zh-CN') ? swatch.zh : swatch.en;
+  }
+
+  function activeDeck() {
+    return SWATCH_DECKS.find(d => d.id === activeDeckId) || SWATCH_DECKS[0];
+  }
+
+  function deckSwatches() {
+    return activeDeck().swatches;
+  }
+
+  function saveState() {
+    const payload = {
+      schemaVersion: SCHEMA_VERSION,
+      deck: activeDeckId,
+      spread,
+      focus: focusedId,
+      tray: trayIds.slice(0, MAX_TRAY),
+      custom: customSwatches.slice(0, MAX_CUSTOM).map(c => ({ id: c.id, hex: c.hex, seq: c.seq }))
+    };
+    writeStore(STORAGE_STATE, JSON.stringify(payload));
+  }
+
+  function loadPersistedState() {
+    const raw = readStore(STORAGE_STATE);
+    if (!raw) return;
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch { return; }
+    if (!parsed || typeof parsed !== 'object') return;
+    if (Array.isArray(parsed.custom)) {
+      const validCustom = [];
+      let maxSeq = 0;
+      for (const item of parsed.custom.slice(0, MAX_CUSTOM)) {
+        const hex = SwatchColor.normalizeHex(item?.hex);
+        const id = typeof item?.id === 'string' && /^CS-\d+$/.test(item.id) ? item.id : null;
+        if (!hex || !id) continue;
+        const seqNum = Number(id.slice(3)) || 1;
+        if (seqNum > maxSeq) maxSeq = seqNum;
+        validCustom.push({ id, hex, custom: true, seq: seqNum });
+      }
+      customSwatches = validCustom;
+      customSeq = maxSeq + 1;
+    }
+    if (SWATCH_DECKS.some(d => d.id === parsed.deck)) activeDeckId = parsed.deck;
+    if (Number.isFinite(parsed.spread)) spread = Math.max(0, Math.min(100, Math.round(parsed.spread)));
+    if (Array.isArray(parsed.tray)) {
+      trayIds = [...new Set(parsed.tray.filter(id => Boolean(swatchById(id))))].slice(0, MAX_TRAY);
+    }
+    if (typeof parsed.focus === 'string' && swatchById(parsed.focus)) focusedId = parsed.focus;
+  }
+
+  function applyHashParams() {
+    const rawHash = location.hash.replace(/^#/, '');
+    if (!rawHash) return;
+    const params = new URLSearchParams(rawHash);
+    const deckParam = params.get('deck');
+    if (deckParam && SWATCH_DECKS.some(d => d.id === deckParam)) {
+      activeDeckId = deckParam;
+    }
+    const cardsParam = params.get('cards');
+    if (cardsParam) {
+      const nextTray = [];
+      let seq = customSeq;
+      for (const token of cardsParam.split(',')) {
+        const trimmed = token.trim();
+        if (!trimmed || nextTray.length >= MAX_TRAY) continue;
+        if (SWATCH_BY_ID[trimmed]) {
+          if (!nextTray.includes(trimmed)) nextTray.push(trimmed);
+        } else if (/^[0-9a-fA-F]{6}$/.test(trimmed)) {
+          const hex = '#' + trimmed.toUpperCase();
+          let existing = customSwatches.find(c => c.hex === hex);
+          if (!existing && customSwatches.length < MAX_CUSTOM) {
+            existing = { id: 'CS-' + seq, hex, custom: true, seq: seq++ };
+            customSwatches.push(existing);
+          }
+          if (existing && !nextTray.includes(existing.id)) nextTray.push(existing.id);
+        }
+      }
+      customSeq = seq;
+      if (nextTray.length) {
+        trayIds = nextTray;
+        focusedId = nextTray[0];
+        if (SWATCH_BY_ID[focusedId]) activeDeckId = SWATCH_BY_ID[focusedId].deckId;
+      }
+    }
+  }
+
+  // Toast helper (non-shifting, ~1.8s fade).
+  function showToast(text) {
+    const toast = el('toast');
+    if (!toast) return;
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  // Safe clipboard helper with fallback.
+  async function copyText(text, successMsg) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+        return true;
+      }
+    } catch { /* fallback below */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) { showToast(successMsg); return true; }
+    } catch { /* ignore */ }
+    showToast(dict().shareFailed);
+    return false;
+  }
+
+  // Rich inline bold renderer (safe DOM nodes, no innerHTML).
+  function renderRichParagraph(node, text) {
+    node.replaceChildren();
+    const parts = String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        node.append(strong);
+      } else if (part.startsWith('`') && part.endsWith('`')) {
+        const code = document.createElement('code');
+        code.textContent = part.slice(1, -1);
+        code.dir = 'ltr';
+        node.append(code);
+      } else if (part) {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+
+  // R042: version label (v001 · Beta by TaiOne) + footer directory link created via DOM.
+  function renderVersionAndFooterLink() {
+    const versionEl = el('version');
+    if (versionEl) {
+      versionEl.replaceChildren();
+      versionEl.append(document.createTextNode(RELEASE + ' · Beta '));
+      const author = document.createElement('span');
+      author.className = 'author-tag';
+      author.textContent = 'by TaiOne';
+      versionEl.append(author);
+    }
+    const slot = el('moreAppsSlot');
+    if (slot) {
+      let link = slot.querySelector('a');
+      if (!link) {
+        link = document.createElement('a');
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+        link.setAttribute('href', MORE_APPS_URL);
+        slot.replaceChildren(link);
+      }
+      link.textContent = dict().helpMoreLink;
+      link.setAttribute('aria-label', dict().helpMoreLink + ' (new tab)');
+    }
+  }
+
+  // Render deck tabs
+  function renderDeckTabs() {
+    const tabs = document.querySelectorAll('.deck-tab');
+    for (const tab of tabs) {
+      const selected = tab.dataset.deck === activeDeckId;
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+    }
+  }
+
+  // Build & update the physical swatch fan blades.
+  const fanDeck = el('fanDeck');
+  const fanStage = el('fanStage');
+  let renderedDeckId = null;
+
+  function cardAngles(count, spreadPct) {
+    // 0% -> compact stack (±3°); 100% -> generous 112° fan (±56°)
+    const maxSpan = 6 + (spreadPct / 100) * 108;
+    const angles = [];
+    for (let i = 0; i < count; i++) {
+      const ratio = count <= 1 ? 0 : (i / (count - 1)) - 0.5;
+      angles.push(ratio * maxSpan);
+    }
+    return angles;
+  }
+
+  function renderFan() {
+    const swatches = deckSwatches();
+    const angles = cardAngles(swatches.length, spread);
+    const rebuild = renderedDeckId !== activeDeckId || fanDeck.children.length !== swatches.length;
+    if (rebuild) {
+      renderedDeckId = activeDeckId;
+      const frag = document.createDocumentFragment();
+      swatches.forEach((swatch, i) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'swatch-card';
+        card.dataset.id = swatch.id;
+        card.dataset.index = String(i);
+        card.style.setProperty('--swatch', swatch.hex);
+        card.style.zIndex = String(i + 1);
+
+        const chip = document.createElement('span');
+        chip.className = 'swatch-chip';
+        chip.setAttribute('aria-hidden', 'true');
+
+        const label = document.createElement('span');
+        label.className = 'swatch-label';
+        const code = document.createElement('span');
+        code.className = 'swatch-code';
+        code.textContent = swatch.id;
+        const hex = document.createElement('span');
+        hex.className = 'swatch-hex';
+        hex.textContent = swatch.hex;
+        const title = document.createElement('span');
+        title.className = 'swatch-title';
+        title.textContent = swatchName(swatch);
+
+        label.append(code, hex, title);
+        card.append(chip, label);
+        frag.append(card);
+      });
+      fanDeck.replaceChildren(frag);
+    }
+
+    const focusIdx = swatches.findIndex(s => s.id === focusedId);
+    const nodes = fanDeck.children;
+    for (let i = 0; i < nodes.length; i++) {
+      const card = nodes[i];
+      const sw = swatches[i];
+      card.style.setProperty('--angle', angles[i].toFixed(2) + 'deg');
+      const isFocused = sw.id === focusedId;
+      const inTray = trayIds.includes(sw.id);
+      card.classList.toggle('focused', isFocused);
+      card.classList.toggle('in-tray', inTray);
+      const lift = isFocused ? -12 : (focusIdx >= 0 && Math.abs(i - focusIdx) === 1 ? -4 : 0);
+      card.style.setProperty('--lift', lift + 'px');
+      card.style.zIndex = isFocused ? '35' : String(i + 1);
+      card.setAttribute('aria-label', `${sw.id} ${swatchName(sw)} ${sw.hex}`);
+      card.setAttribute('aria-pressed', isFocused ? 'true' : 'false');
+      const titleNode = card.querySelector('.swatch-title');
+      if (titleNode) titleNode.textContent = swatchName(sw);
+    }
+
+    el('spreadRange').value = String(spread);
+    el('spreadToggle').textContent = spread >= 35 ? dict().fanCollapse : dict().fanExpand;
+  }
+
+  function renderReadout() {
+    const sw = swatchById(focusedId) || deckSwatches()[0];
+    if (!sw) return;
+    const data = SwatchColor.formatReadouts(sw.hex);
+    el('activeChip').style.background = data.hex;
+    el('activeCode').textContent = sw.id;
+    el('activeName').textContent = swatchName(sw);
+    el('valHex').textContent = data.hexText;
+    el('valRgb').textContent = data.rgbText;
+    el('valHsl').textContent = data.hslText;
+    el('valCmyk').textContent = data.cmykText;
+
+    el('wcagWhite').textContent = data.onWhite.toFixed(1) + ':1';
+    const wTag = el('wcagWhiteGrade');
+    wTag.textContent = data.onWhiteGrade.code;
+    wTag.className = 'grade-tag ' + (data.onWhiteGrade.pass ? 'pass' : 'fail');
+
+    el('wcagBlack').textContent = data.onBlack.toFixed(1) + ':1';
+    const bTag = el('wcagBlackGrade');
+    bTag.textContent = data.onBlackGrade.code;
+    bTag.className = 'grade-tag ' + (data.onBlackGrade.pass ? 'pass' : 'fail');
+
+    const pulled = trayIds.includes(sw.id);
+    el('pullLabel').textContent = pulled ? dict().pulledCard : dict().pullCard;
+    el('pullBtn').setAttribute('aria-pressed', pulled ? 'true' : 'false');
+  }
+
+  function renderTray() {
+    const slot = el('traySlots');
+    const panel = slot.parentElement;
+    const existingPairs = panel.querySelector('.tray-pair-bar');
+    if (existingPairs) existingPairs.remove();
+
+    const valid = trayIds.map(swatchById).filter(Boolean);
+    el('clearTrayBtn').disabled = valid.length === 0;
+    el('undoBtn').hidden = !undoStack || undoStack.length === 0;
+    el('trayHint').hidden = valid.length >= 2;
+
+    if (!valid.length) {
+      const empty = document.createElement('div');
+      empty.className = 'tray-empty';
+      empty.textContent = dict().trayEmpty;
+      slot.replaceChildren(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    valid.forEach((sw, idx) => {
+      const ink = SwatchColor.inkFor(sw.hex);
+      const item = document.createElement('div');
+      item.className = 'tray-item' + (sw.id === focusedId ? ' active' : '');
+      item.style.setProperty('--swatch', sw.hex);
+      item.style.setProperty('--swatch-ink', ink);
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+      item.setAttribute('aria-label', `${sw.id} ${swatchName(sw)} ${sw.hex}`);
+
+      const selectThis = () => {
+        focusedId = sw.id;
+        if (SWATCH_BY_ID[sw.id]) activeDeckId = SWATCH_BY_ID[sw.id].deckId;
+        playPaperBrush(0.35, 0.5);
+        renderAll();
+        saveState();
+      };
+      item.onclick = selectThis;
+      item.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectThis();
+        }
+      };
+
+      const top = document.createElement('div');
+      top.className = 'tray-item-top';
+      const code = document.createElement('span');
+      code.className = 'tray-code';
+      code.textContent = sw.id;
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'tray-remove';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', `${dict().removeCard} ${sw.id}`);
+      rm.onclick = e => {
+        e.stopPropagation();
+        trayIds = trayIds.filter(id => id !== sw.id);
+        undoStack = null;
+        playCardPull(true);
+        renderAll();
+        saveState();
+      };
+      top.append(code, rm);
+
+      const bottom = document.createElement('div');
+      bottom.className = 'tray-item-bottom';
+      const hex = document.createElement('span');
+      hex.className = 'tray-hex';
+      hex.dir = 'ltr';
+      hex.textContent = sw.hex;
+      const name = document.createElement('span');
+      name.className = 'tray-name';
+      name.textContent = swatchName(sw);
+      bottom.append(hex, name);
+
+      item.append(top, bottom);
+      frag.append(item);
+      void idx;
+    });
+    slot.replaceChildren(frag);
+
+    if (valid.length >= 2) {
+      const pairBar = document.createElement('div');
+      pairBar.className = 'tray-pair-bar';
+      pairBar.dir = 'ltr';
+      for (let i = 0; i < valid.length - 1; i++) {
+        const a = valid[i];
+        const b = valid[i + 1];
+        const ratio = SwatchColor.contrastRatio(a.hex, b.hex);
+        const grade = SwatchColor.wcagGrade(ratio);
+        const pill = document.createElement('span');
+        pill.className = 'pair-pill';
+
+        const dots = document.createElement('span');
+        dots.className = 'pair-swatches';
+        const d1 = document.createElement('i');
+        d1.style.background = a.hex;
+        const d2 = document.createElement('i');
+        d2.style.background = b.hex;
+        dots.append(d1, d2);
+
+        const label = document.createElement('span');
+        label.className = 'mono';
+        label.textContent = `${ratio.toFixed(1)}:1`;
+
+        const tag = document.createElement('span');
+        tag.className = 'pair-grade ' + (grade.pass ? 'pass' : 'fail');
+        tag.textContent = grade.code;
+
+        pill.append(dots, label, tag);
+        pairBar.append(pill);
+      }
+      slot.after(pairBar);
+    }
+  }
+
+  function renderSoundButton() {
+    const btn = el('soundToggle');
+    btn.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+    btn.setAttribute('aria-label', soundEnabled ? dict().soundOn : dict().soundOff);
+  }
+
+  function renderAll() {
+    renderDeckTabs();
+    renderFan();
+    renderTray();
+    renderReadout();
+    renderSoundButton();
+  }
+
+  function toggleTray(id) {
+    if (!swatchById(id)) return;
+    if (trayIds.includes(id)) {
+      trayIds = trayIds.filter(x => x !== id);
+      playCardPull(true);
+    } else {
+      if (trayIds.length >= MAX_TRAY) {
+        showToast(dict().trayFull);
+        return;
+      }
+      trayIds.push(id);
+      playCardPull(false);
+    }
+    undoStack = null;
+    vibrateTick();
+    renderAll();
+    saveState();
+  }
+
+  function focusIndex(idx, playSound = true) {
+    const swatches = deckSwatches();
+    const clamped = Math.max(0, Math.min(swatches.length - 1, idx));
+    const sw = swatches[clamped];
+    if (!sw) return;
+    if (focusedId === sw.id && clamped === lastBrushIndex) return;
+    const speed = lastBrushIndex >= 0 ? Math.min(1, Math.abs(clamped - lastBrushIndex) * 0.45 + 0.25) : 0.45;
+    lastBrushIndex = clamped;
+    focusedId = sw.id;
+    if (playSound) {
+      playPaperBrush(speed, clamped / Math.max(1, swatches.length - 1));
+      vibrateTick();
+    }
+    renderFan();
+    renderReadout();
+    renderTray();
+  }
+
+  // Pointer scrubbing & tap-to-pull on the fan stage.
+  function indexFromPointer(clientX) {
+    const rect = fanStage.getBoundingClientRect();
+    const swatches = deckSwatches();
+    const usable = rect.width * 0.86;
+    const start = rect.left + (rect.width - usable) / 2;
+    const ratio = Math.max(0, Math.min(1, (clientX - start) / usable));
+    return Math.round(ratio * (swatches.length - 1));
+  }
+
+  fanStage.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    dragging = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    pointerIdActive = e.pointerId;
+    fanStage.classList.add('dragging');
+    try { fanStage.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  });
+
+  fanStage.addEventListener('pointermove', e => {
+    if (!dragging || e.pointerId !== pointerIdActive) return;
+    const dx = Math.abs(e.clientX - dragStartX);
+    const dy = Math.abs(e.clientY - dragStartY);
+    if (dx > 7 || dy > 7) dragMoved = true;
+    if (dragMoved) {
+      if (spread < 30) {
+        spread = Math.min(92, spread + 28);
+      }
+      focusIndex(indexFromPointer(e.clientX), true);
+    }
+  });
+
+  function finishDrag(e) {
+    if (!dragging || (pointerIdActive !== null && e.pointerId !== pointerIdActive)) return;
+    dragging = false;
+    fanStage.classList.remove('dragging');
+    try { fanStage.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    pointerIdActive = null;
+
+    if (!dragMoved) {
+      // Determine which card was tapped using elementFromPoint or fallback to nearest index.
+      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.swatch-card');
+      const cardId = hit?.dataset?.id || deckSwatches()[indexFromPointer(e.clientX)]?.id;
+      if (cardId) {
+        if (cardId === focusedId) {
+          toggleTray(cardId);
+        } else {
+          const idx = deckSwatches().findIndex(s => s.id === cardId);
+          focusIndex(idx, true);
+          saveState();
+        }
+      }
+    } else {
+      saveState();
+    }
+  }
+  fanStage.addEventListener('pointerup', finishDrag);
+  fanStage.addEventListener('pointercancel', finishDrag);
+
+  // Keyboard navigation on the fan stage.
+  fanStage.addEventListener('keydown', e => {
+    const swatches = deckSwatches();
+    const cur = swatches.findIndex(s => s.id === focusedId);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      focusIndex((cur >= 0 ? cur : 0) + 1, true);
+      saveState();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      focusIndex((cur >= 0 ? cur : 0) - 1, true);
+      saveState();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleTray(focusedId);
+    } else if (e.key === '[') {
+      e.preventDefault();
+      spread = Math.max(0, spread - 12);
+      playPaperBrush(0.4, spread / 100);
+      renderFan();
+      saveState();
+    } else if (e.key === ']') {
+      e.preventDefault();
+      spread = Math.min(100, spread + 12);
+      playPaperBrush(0.4, spread / 100);
+      renderFan();
+      saveState();
+    }
+  });
+
+  // Deck tab switching
+  for (const tab of document.querySelectorAll('.deck-tab')) {
+    tab.onclick = () => {
+      const next = tab.dataset.deck;
+      if (!next || next === activeDeckId) return;
+      activeDeckId = next;
+      const list = deckSwatches();
+      focusedId = list[Math.floor(list.length / 2)].id;
+      lastBrushIndex = -1;
+      playCardPull(false);
+      renderAll();
+      saveState();
+    };
+  }
+
+  // Spread slider & fold/expand button
+  el('spreadRange').addEventListener('input', e => {
+    const next = Number(e.target.value);
+    const delta = Math.abs(next - spread);
+    spread = next;
+    if (delta >= 4) playPaperBrush(Math.min(1, delta / 14), spread / 100);
+    renderFan();
+  });
+  el('spreadRange').addEventListener('change', saveState);
+
+  el('spreadToggle').onclick = () => {
+    spread = spread >= 35 ? 0 : 88;
+    playCardPull(spread === 0);
+    renderFan();
+    saveState();
+  };
+
+  el('pullBtn').onclick = () => toggleTray(focusedId);
+
+  el('clearTrayBtn').onclick = () => {
+    if (!trayIds.length) return;
+    undoStack = trayIds.slice();
+    trayIds = [];
+    playCardPull(true);
+    showToast(dict().clearedToast);
+    renderAll();
+    saveState();
+  };
+
+  el('undoBtn').onclick = () => {
+    if (!undoStack || !undoStack.length) return;
+    trayIds = undoStack.slice(0, MAX_TRAY);
+    undoStack = null;
+    playCardPull(false);
+    renderAll();
+    saveState();
+  };
+
+  // Copy value buttons
+  const copyMap = {
+    'copyHex': () => el('valHex').textContent,
+    'copyRgb': () => `rgb(${el('valRgb').textContent})`,
+    'copyHsl': () => `hsl(${el('valHsl').textContent})`,
+    'copyCmyk': () => `cmyk(${el('valCmyk').textContent})`
+  };
+  for (const [btnId, getter] of Object.entries(copyMap)) {
+    el(btnId).onclick = () => {
+      const value = getter();
+      copyText(value, dict().copiedToast.replace('{value}', value));
+    };
+  }
+
+  // Sound toggle
+  el('soundToggle').onclick = () => {
+    soundEnabled = !soundEnabled;
+    writeStore(STORAGE_SOUND, soundEnabled ? '1' : '0');
+    if (soundEnabled) playPaperBrush(0.45, 0.5);
+    else suspendAudio();
+    renderSoundButton();
+  };
+
+  // Share palette link (R053: outcome/parameterized tool places Share on main bar).
+  function buildShareUrl() {
+    const base = location.protocol === 'file:' ? OFFICIAL_URL : (location.origin + location.pathname);
+    const ids = (trayIds.length ? trayIds : [focusedId]).map(id => {
+      const sw = swatchById(id);
+      if (!sw) return null;
+      return sw.custom ? sw.hex.slice(1) : sw.id;
+    }).filter(Boolean);
+    const hash = '#deck=' + encodeURIComponent(activeDeckId) + '&cards=' + encodeURIComponent(ids.join(','));
+    return base + hash;
+  }
+
+  el('shareBtn').onclick = async () => {
+    const url = buildShareUrl();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: dict().appTitle, text: dict().shareText, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    await copyText(url, dict().shareCopied);
+  };
+
+  // ---------- Reference Picker (Camera / Local Photo / Screen Eyedropper / Manual Hex) ----------
+  const pickerDialog = el('pickerDialog');
+  const cameraVideo = el('cameraVideo');
+  const photoCanvas = el('photoCanvas');
+  const reticle = el('reticle');
+  const pickerPlaceholder = el('pickerPlaceholder');
+  const pickerStatus = el('pickerStatus');
+  const cameraToggleBtn = el('cameraToggleBtn');
+  const sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = 5;
+  sampleCanvas.height = 5;
+  const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+  function updateSamplePreview(hex) {
+    const norm = SwatchColor.normalizeHex(hex);
+    if (!norm) return;
+    sampleHex = norm;
+    el('sampleSwatchBig').style.background = norm;
+    el('nativeColorInput').value = norm;
+    if (document.activeElement !== el('manualHexInput')) {
+      el('manualHexInput').value = norm;
+    }
+    const matches = SwatchColor.nearestSwatches(norm, ALL_SWATCHES, 3);
+    const list = el('nearestList');
+    const frag = document.createDocumentFragment();
+    for (const { swatch } of matches) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nearest-btn';
+      btn.onclick = () => {
+        activeDeckId = swatch.deckId;
+        focusedId = swatch.id;
+        if (!trayIds.includes(swatch.id) && trayIds.length < MAX_TRAY) {
+          trayIds.push(swatch.id);
+        }
+        stopCamera();
+        pickerDialog.close();
+        playCardPull(false);
+        renderAll();
+        saveState();
+      };
+      const dot = document.createElement('span');
+      dot.className = 'nearest-dot';
+      dot.style.background = swatch.hex;
+      const code = document.createElement('span');
+      code.className = 'nearest-code';
+      code.textContent = swatch.id;
+      const name = document.createElement('span');
+      name.className = 'nearest-name';
+      name.textContent = swatchName(swatch);
+      btn.append(dot, code, name);
+      frag.append(btn);
+    }
+    list.replaceChildren(frag);
+  }
+
+  function stopCamera() {
+    if (cameraRaf) {
+      cancelAnimationFrame(cameraRaf);
+      cameraRaf = 0;
+    }
+    if (cameraStream) {
+      for (const track of cameraStream.getTracks()) {
+        try { track.stop(); } catch { /* ignore */ }
+      }
+      cameraStream = null;
+    }
+    cameraVideo.srcObject = null;
+    cameraVideo.hidden = true;
+    reticle.hidden = true;
+    cameraToggleBtn.textContent = dict().cameraStart;
+    if (!photoLoaded) {
+      pickerPlaceholder.hidden = false;
+    }
+  }
+
+  function sampleCameraFrame() {
+    if (!cameraStream || cameraVideo.readyState < 2) {
+      cameraRaf = requestAnimationFrame(sampleCameraFrame);
+      return;
+    }
+    const vw = cameraVideo.videoWidth;
+    const vh = cameraVideo.videoHeight;
+    if (vw > 0 && vh > 0 && sampleCtx) {
+      const size = Math.max(5, Math.floor(Math.min(vw, vh) * 0.05));
+      sampleCtx.drawImage(cameraVideo, (vw - size) / 2, (vh - size) / 2, size, size, 0, 0, 5, 5);
+      const pixels = sampleCtx.getImageData(0, 0, 5, 5).data;
+      let r = 0, g = 0, b = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        r += pixels[i];
+        g += pixels[i + 1];
+        b += pixels[i + 2];
+      }
+      const hex = SwatchColor.rgbToHex(r / 25, g / 25, b / 25);
+      if (hex !== sampleHex) updateSamplePreview(hex);
+    }
+    cameraRaf = requestAnimationFrame(sampleCameraFrame);
+  }
+
+  async function startCamera() {
+    if (cameraStream) {
+      stopCamera();
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      pickerStatus.textContent = dict().cameraUnavailable;
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      photoLoaded = false;
+      photoCanvas.hidden = true;
+      el('photoHint').hidden = true;
+      pickerPlaceholder.hidden = true;
+      cameraVideo.hidden = false;
+      reticle.hidden = false;
+      cameraVideo.srcObject = cameraStream;
+      await cameraVideo.play().catch(() => {});
+      cameraToggleBtn.textContent = dict().cameraStop;
+      pickerStatus.textContent = '';
+      cameraRaf = requestAnimationFrame(sampleCameraFrame);
+    } catch (err) {
+      stopCamera();
+      pickerStatus.textContent = err?.name === 'NotAllowedError'
+        ? dict().cameraDenied
+        : dict().cameraUnavailable;
+    }
+  }
+
+  cameraToggleBtn.onclick = startCamera;
+
+  // Local photo sampling (never uploaded).
+  function pickFromPhotoEvent(e) {
+    if (!photoLoaded) return;
+    const rect = photoCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(0, Math.min(photoCanvas.width - 1, Math.round((e.clientX - rect.left) * (photoCanvas.width / rect.width))));
+    const y = Math.max(0, Math.min(photoCanvas.height - 1, Math.round((e.clientY - rect.top) * (photoCanvas.height / rect.height))));
+    const ctx = photoCanvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    const sx = Math.max(0, x - 2);
+    const sy = Math.max(0, y - 2);
+    const sw = Math.min(5, photoCanvas.width - sx);
+    const sh = Math.min(5, photoCanvas.height - sy);
+    const pixels = ctx.getImageData(sx, sy, sw, sh).data;
+    const count = Math.max(1, pixels.length / 4);
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2];
+    }
+    updateSamplePreview(SwatchColor.rgbToHex(r / count, g / count, b / count));
+  }
+  photoCanvas.addEventListener('pointerdown', pickFromPhotoEvent);
+
+  el('photoInput').addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    stopCamera();
+    if (photoObjectUrl) URL.revokeObjectURL(photoObjectUrl);
+    photoObjectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 960;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      photoCanvas.width = Math.max(1, Math.round(img.width * scale));
+      photoCanvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = photoCanvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, photoCanvas.width, photoCanvas.height);
+      photoLoaded = true;
+      pickerPlaceholder.hidden = true;
+      cameraVideo.hidden = true;
+      reticle.hidden = true;
+      photoCanvas.hidden = false;
+      el('photoHint').hidden = false;
+      URL.revokeObjectURL(photoObjectUrl);
+      photoObjectUrl = null;
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(photoObjectUrl);
+      photoObjectUrl = null;
+      pickerStatus.textContent = dict().cameraUnavailable;
+    };
+    img.setAttribute('src', photoObjectUrl);
+    e.target.value = '';
+  });
+
+  // Optional Screen EyeDropper (Chromium desktop only).
+  if (typeof window.EyeDropper === 'function') {
+    const dropBtn = el('screenDropperBtn');
+    dropBtn.hidden = false;
+    dropBtn.onclick = async () => {
+      try {
+        const dropper = new window.EyeDropper();
+        const res = await dropper.open();
+        if (res?.sRGBHex) updateSamplePreview(res.sRGBHex);
+      } catch { /* cancelled */ }
+    };
+  }
+
+  el('nativeColorInput').addEventListener('input', e => {
+    updateSamplePreview(e.target.value);
+    el('manualHexInput').value = sampleHex;
+  });
+  el('manualHexInput').addEventListener('input', e => {
+    const norm = SwatchColor.normalizeHex(e.target.value);
+    if (norm) updateSamplePreview(norm);
+  });
+
+  el('addSampleBtn').onclick = () => {
+    const norm = SwatchColor.normalizeHex(sampleHex);
+    if (!norm) return;
+    let sw = customSwatches.find(c => c.hex === norm);
+    if (!sw) {
+      if (customSwatches.length >= MAX_CUSTOM) {
+        const dropped = customSwatches.shift();
+        trayIds = trayIds.filter(id => id !== dropped.id);
+      }
+      sw = { id: 'CS-' + customSeq++, hex: norm, custom: true, seq: customSeq - 1 };
+      customSwatches.push(sw);
+    }
+    if (!trayIds.includes(sw.id)) {
+      if (trayIds.length >= MAX_TRAY) trayIds.shift();
+      trayIds.push(sw.id);
+    }
+    focusedId = sw.id;
+    stopCamera();
+    pickerDialog.close();
+    playCardPull(false);
+    showToast(dict().sampleAdded);
+    renderAll();
+    saveState();
+  };
+
+  el('pickerBtn').onclick = () => {
+    const cur = swatchById(focusedId);
+    pickerStatus.textContent = '';
+    updateSamplePreview(cur?.hex || sampleHex);
+    pickerDialog.showModal();
+  };
+  pickerDialog.addEventListener('close', () => {
+    stopCamera();
+  });
+
+  // ---------- Minimal PNG Palette Card Exporter (1200×1500 offline Canvas) ----------
+  const exportDialog = el('exportDialog');
+  const exportCanvas = el('exportCanvas');
+
+  function exportSwatchesList() {
+    const pulled = trayIds.map(swatchById).filter(Boolean);
+    if (pulled.length) return pulled;
+    const deck = deckSwatches();
+    const idx = Math.max(0, deck.findIndex(s => s.id === focusedId));
+    const slice = [deck[Math.max(0, idx - 1)], deck[idx], deck[Math.min(deck.length - 1, idx + 1)]];
+    return [...new Map(slice.map(s => [s.id, s])).values()];
+  }
+
+  function renderPaletteCardCanvas() {
+    const ctx = exportCanvas.getContext('2d');
+    const W = 1200;
+    const H = 1500;
+    const items = exportSwatchesList();
+    const hasCustom = items.some(s => s.custom);
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Warm matte paper background
+    ctx.fillStyle = '#f3f1eb';
+    ctx.fillRect(0, 0, W, H);
+    // Subtle cotton paper grain
+    for (let i = 0; i < 4200; i++) {
+      const gx = (i * 197 + 13) % W;
+      const gy = (i * 353 + 29) % H;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(30,32,30,0.024)' : 'rgba(255,255,255,0.06)';
+      ctx.fillRect(gx, gy, 2, 2);
+    }
+
+    // Outer hairline border
+    ctx.strokeStyle = 'rgba(46, 61, 53, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(48, 48, W - 96, H - 96);
+
+    // Header
+    ctx.fillStyle = '#1f2421';
+    ctx.font = '600 44px system-ui, -apple-system, sans-serif';
+    ctx.fillText(dict().appTitle, 92, 134);
+    ctx.fillStyle = '#5c645e';
+    ctx.font = '500 24px ui-monospace, Menlo, Consolas, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(today, W - 92, 132);
+    ctx.textAlign = 'left';
+
+    // Subtitle: exact deck name when all cards belong to one deck; otherwise clean count label.
+    const deckIds = new Set(items.map(s => s.deckId || 'custom'));
+    const singleDeck = deckIds.size === 1 ? SWATCH_DECKS.find(d => deckIds.has(d.id)) : null;
+    ctx.fillStyle = '#5c645e';
+    ctx.font = '500 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText(singleDeck ? dict()[singleDeck.labelKey] : `${items.length} × ${dict().trayTitle}`, 92, 178);
+
+    // Swatch cards row
+    const padX = 92;
+    const gap = 22;
+    const availW = W - padX * 2 - gap * (items.length - 1);
+    const cardW = availW / items.length;
+    const cardY = 232;
+    const cardH = 820;
+
+    items.forEach((sw, i) => {
+      const x = padX + i * (cardW + gap);
+      const data = SwatchColor.formatReadouts(sw.hex);
+
+      // Soft drop shadow
+      ctx.fillStyle = 'rgba(30, 34, 30, 0.08)';
+      ctx.fillRect(x + 4, cardY + 10, cardW, cardH);
+
+      // White cotton card frame
+      ctx.fillStyle = '#faf9f5';
+      ctx.fillRect(x, cardY, cardW, cardH);
+      ctx.strokeStyle = 'rgba(31, 36, 33, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, cardY, cardW, cardH);
+
+      // Pigment block
+      const chipH = 540;
+      ctx.fillStyle = data.hex;
+      ctx.fillRect(x, cardY, cardW, chipH);
+
+      // Subtle matte sheen
+      const sheen = ctx.createLinearGradient(x, cardY, x + cardW, cardY + chipH);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.1)');
+      sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.05)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(x, cardY, cardW, chipH);
+
+      // Labels below chip
+      const tx = x + 22;
+      let ty = cardY + chipH + 46;
+      const smallCard = items.length >= 4;
+      ctx.fillStyle = '#1f2421';
+      ctx.font = `700 ${smallCard ? 22 : 26}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText(sw.id, tx, ty);
+
+      ty += 36;
+      ctx.font = `600 ${smallCard ? 21 : 25}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(swatchName(sw).slice(0, smallCard ? 10 : 14), tx, ty);
+
+      ty += 42;
+      ctx.fillStyle = '#2e3d35';
+      ctx.font = `600 ${smallCard ? 20 : 24}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText(data.hexText, tx, ty);
+
+      ty += 34;
+      ctx.fillStyle = '#5c645e';
+      ctx.font = `400 ${smallCard ? 16 : 18}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText('RGB ' + data.rgbText, tx, ty);
+      ty += 28;
+      ctx.fillText('HSL ' + data.hslText, tx, ty);
+      ty += 28;
+      ctx.fillText('CMYK≈ ' + data.cmykText, tx, ty);
+    });
+
+    // Adjacent WCAG contrast strip
+    let py = 1126;
+    ctx.strokeStyle = 'rgba(46, 61, 53, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(92, py - 28);
+    ctx.lineTo(W - 92, py - 28);
+    ctx.stroke();
+
+    ctx.fillStyle = '#5c645e';
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText('WCAG 2.1', 92, py + 8);
+
+    let cx = 240;
+    for (let i = 0; i < items.length - 1; i++) {
+      const a = items[i];
+      const b = items[i + 1];
+      const ratio = SwatchColor.contrastRatio(a.hex, b.hex);
+      const grade = SwatchColor.wcagGrade(ratio);
+      ctx.fillStyle = a.hex;
+      ctx.fillRect(cx, py - 14, 24, 24);
+      ctx.fillStyle = b.hex;
+      ctx.fillRect(cx + 28, py - 14, 24, 24);
+      ctx.fillStyle = '#1f2421';
+      ctx.font = '600 24px ui-monospace, Menlo, Consolas, monospace';
+      ctx.fillText(`${ratio.toFixed(1)}:1 ${grade.code}`, cx + 64, py + 7);
+      cx += 290;
+    }
+
+    // Footer notes
+    ctx.fillStyle = '#6c746e';
+    ctx.font = '400 21px system-ui, -apple-system, sans-serif';
+    ctx.fillText(dict().exportFooterNote + (hasCustom ? '  ·  ' + dict().exportFooterRef : ''), 92, H - 104);
+    ctx.textAlign = 'right';
+    ctx.font = '500 21px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillText(`swatch-fan ${RELEASE} · TaiOne`, W - 92, H - 104);
+    ctx.textAlign = 'left';
+
+    exportBlob = null;
+    exportCanvas.toBlob(blob => {
+      exportBlob = blob;
+      const shareBtn = el('sharePngBtn');
+      if (blob && navigator.canShare && navigator.share) {
+        try {
+          const file = new File([blob], 'swatch-fan-palette.png', { type: 'image/png' });
+          shareBtn.hidden = !navigator.canShare({ files: [file] });
+        } catch {
+          shareBtn.hidden = true;
+        }
+      } else {
+        shareBtn.hidden = true;
+      }
+    }, 'image/png');
+  }
+
+  el('exportBtn').onclick = () => {
+    renderPaletteCardCanvas();
+    exportDialog.showModal();
+  };
+
+  el('downloadPngBtn').onclick = () => {
+    const triggerDownload = blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.download = 'swatch-fan-palette.png';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(dict().exportDone);
+    };
+    if (exportBlob) triggerDownload(exportBlob);
+    else exportCanvas.toBlob(triggerDownload, 'image/png');
+  };
+
+  el('sharePngBtn').onclick = async () => {
+    if (!exportBlob || !navigator.share) return;
+    try {
+      const file = new File([exportBlob], 'swatch-fan-palette.png', { type: 'image/png' });
+      await navigator.share({ title: dict().appTitle, files: [file] });
+    } catch { /* cancelled */ }
+  };
+
+  // Help dialog & global shortcuts
+  const helpDialog = el('helpDialog');
+  el('help').onclick = () => helpDialog.showModal();
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+      if (!helpDialog.open && !pickerDialog.open && !exportDialog.open) {
+        e.preventDefault();
+        helpDialog.showModal();
+      }
+    }
+  });
+
+  // Translation
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = langChoice || 'auto';
+    el('language').setAttribute('aria-label', t.language);
+    el('help').setAttribute('aria-label', t.help);
+    el('close').setAttribute('aria-label', t.close);
+    el('pickerClose').setAttribute('aria-label', t.close);
+    el('exportClose').setAttribute('aria-label', t.close);
+    el('fanStage').setAttribute('aria-label', t.fanStageLabel);
+    el('spreadRange').setAttribute('aria-label', t.fanSpread);
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key] !== undefined) node.textContent = t[key];
+    }
+    for (const node of document.querySelectorAll('[data-rich]')) {
+      const key = node.dataset.rich;
+      if (t[key] !== undefined) renderRichParagraph(node, t[key]);
+    }
+    cameraToggleBtn.textContent = cameraStream ? t.cameraStop : t.cameraStart;
+    renderVersionAndFooterLink();
+    renderAll();
+  }
+
+  languageSelect.onchange = () => {
+    langChoice = matchLanguage(languageSelect.value);
+    if (langChoice) writeStore(STORAGE_LANG, langChoice);
+    else removeStore(STORAGE_LANG);
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+
+  window.addEventListener('languagechange', () => {
+    if (!langChoice) translate();
+  });
+  window.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      suspendAudio();
+      stopCamera();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    stopCamera();
+    closeAudio();
+    if (photoObjectUrl) {
+      URL.revokeObjectURL(photoObjectUrl);
+      photoObjectUrl = null;
+    }
+  });
+
+  // Expose update guard for site.js (manual PWA update won't disrupt active work).
+  window.swatchFanCanReload = () =>
+    customSwatches.length === 0 && !pickerDialog.open && !exportDialog.open;
+
+  // Initialize
+  loadPersistedState();
+  applyHashParams();
+  translate();
+})();
+</script>
+</body>
+</html>
