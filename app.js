@@ -70,8 +70,10 @@
   let sampleHex = '#7B9481';
   let cameraStream = null;
   let cameraRaf = 0;
+  let cameraFrozen = false;
   let photoObjectUrl = null;
   let photoLoaded = false;
+  let photoDragging = false;
   let exportBlob = null;
   let toastTimer = 0;
   let lastBrushIndex = -1;
@@ -290,14 +292,30 @@
     }
   }
 
-  // Toast helper (non-shifting, ~1.8s fade).
+  // Toast helper (Top Layer via popover="manual" when supported, non-shifting, ~1.8s fade).
   function showToast(text) {
     const toast = el('toast');
     if (!toast) return;
     toast.textContent = text;
+    if (typeof toast.showPopover === 'function') {
+      try {
+        if (!toast.matches(':popover-open')) toast.showPopover();
+      } catch { /* fallback to fixed */ }
+    }
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      if (typeof toast.hidePopover === 'function') {
+        setTimeout(() => {
+          if (!toast.classList.contains('show')) {
+            try {
+              if (toast.matches(':popover-open')) toast.hidePopover();
+            } catch { /* ignore */ }
+          }
+        }, 180);
+      }
+    }, 1800);
   }
 
   // Safe clipboard helper with fallback.
@@ -543,8 +561,8 @@
       rm.setAttribute('aria-label', `${dict().removeCard} ${sw.id}`);
       rm.onclick = e => {
         e.stopPropagation();
+        undoStack = trayIds.slice();
         trayIds = trayIds.filter(id => id !== sw.id);
-        undoStack = null;
         playCardPull(true);
         renderAll();
         saveState();
@@ -572,20 +590,23 @@
       const pairBar = document.createElement('div');
       pairBar.className = 'tray-pair-bar';
       pairBar.dir = 'ltr';
-      for (let i = 0; i < valid.length - 1; i++) {
-        const a = valid[i];
-        const b = valid[i + 1];
-        const ratio = SwatchColor.contrastRatio(a.hex, b.hex);
+      const anchor = valid.find(s => s.id === focusedId) || valid[0];
+      const others = valid.filter(s => s.id !== anchor.id);
+      for (const other of others) {
+        const ratio = SwatchColor.contrastRatio(anchor.hex, other.hex);
         const grade = SwatchColor.wcagGrade(ratio);
         const pill = document.createElement('span');
         pill.className = 'pair-pill';
+        const pairSummary = `${anchor.id} ↔ ${other.id} · ${ratio.toFixed(1)}:1 ${grade.code}`;
+        pill.title = pairSummary;
+        pill.setAttribute('aria-label', pairSummary);
 
         const dots = document.createElement('span');
         dots.className = 'pair-swatches';
         const d1 = document.createElement('i');
-        d1.style.background = a.hex;
+        d1.style.background = anchor.hex;
         const d2 = document.createElement('i');
-        d2.style.background = b.hex;
+        d2.style.background = other.hex;
         dots.append(d1, d2);
 
         const label = document.createElement('span');
@@ -696,6 +717,13 @@
     pointerIdActive = null;
 
     if (!dragMoved) {
+      if (spread < 15) {
+        spread = 84;
+        playCardPull(false);
+        renderFan();
+        saveState();
+        return;
+      }
       // Determine which card was tapped using elementFromPoint or fallback to nearest index.
       const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.swatch-card');
       const cardId = hit?.dataset?.id || deckSwatches()[indexFromPointer(e.clientX)]?.id;
@@ -848,12 +876,15 @@
 
   // ---------- Reference Picker (Camera / Local Photo / Screen Eyedropper / Manual Hex) ----------
   const pickerDialog = el('pickerDialog');
+  const cameraBox = el('cameraBox');
   const cameraVideo = el('cameraVideo');
   const photoCanvas = el('photoCanvas');
   const reticle = el('reticle');
+  const cameraBadge = el('cameraBadge');
   const pickerPlaceholder = el('pickerPlaceholder');
   const pickerStatus = el('pickerStatus');
   const cameraToggleBtn = el('cameraToggleBtn');
+  const cameraFreezeBtn = el('cameraFreezeBtn');
   const sampleCanvas = document.createElement('canvas');
   sampleCanvas.width = 5;
   sampleCanvas.height = 5;
@@ -902,11 +933,23 @@
     list.replaceChildren(frag);
   }
 
+  function updateCameraFreezeUI() {
+    const active = Boolean(cameraStream);
+    cameraFreezeBtn.hidden = !active;
+    cameraFreezeBtn.textContent = cameraFrozen ? dict().cameraResume : dict().cameraFreeze;
+    cameraFreezeBtn.setAttribute('aria-pressed', cameraFrozen ? 'true' : 'false');
+    reticle.classList.toggle('frozen', active && cameraFrozen);
+    cameraBadge.hidden = !active;
+    cameraBadge.classList.toggle('frozen', active && cameraFrozen);
+    cameraBadge.textContent = cameraFrozen ? dict().cameraFrozenStatus : dict().cameraLiveHint;
+  }
+
   function stopCamera() {
     if (cameraRaf) {
       cancelAnimationFrame(cameraRaf);
       cameraRaf = 0;
     }
+    cameraFrozen = false;
     if (cameraStream) {
       for (const track of cameraStream.getTracks()) {
         try { track.stop(); } catch { /* ignore */ }
@@ -915,15 +958,22 @@
     }
     cameraVideo.srcObject = null;
     cameraVideo.hidden = true;
-    reticle.hidden = true;
+    reticle.hidden = !photoLoaded;
+    reticle.classList.remove('frozen');
+    if (!photoLoaded) {
+      reticle.style.left = '';
+      reticle.style.top = '';
+    }
     cameraToggleBtn.textContent = dict().cameraStart;
+    updateCameraFreezeUI();
     if (!photoLoaded) {
       pickerPlaceholder.hidden = false;
     }
   }
 
   function sampleCameraFrame() {
-    if (!cameraStream || cameraVideo.readyState < 2) {
+    if (!cameraStream || cameraFrozen) return;
+    if (cameraVideo.readyState < 2) {
       cameraRaf = requestAnimationFrame(sampleCameraFrame);
       return;
     }
@@ -945,6 +995,23 @@
     cameraRaf = requestAnimationFrame(sampleCameraFrame);
   }
 
+  function toggleCameraFreeze() {
+    if (!cameraStream) return;
+    cameraFrozen = !cameraFrozen;
+    if (cameraFrozen) {
+      if (cameraRaf) {
+        cancelAnimationFrame(cameraRaf);
+        cameraRaf = 0;
+      }
+      try { cameraVideo.pause(); } catch { /* ignore */ }
+      playPaperBrush(0.3, 0.5);
+    } else {
+      cameraVideo.play().catch(() => {});
+      cameraRaf = requestAnimationFrame(sampleCameraFrame);
+    }
+    updateCameraFreezeUI();
+  }
+
   async function startCamera() {
     if (cameraStream) {
       stopCamera();
@@ -960,15 +1027,19 @@
         audio: false
       });
       photoLoaded = false;
+      cameraFrozen = false;
       photoCanvas.hidden = true;
       el('photoHint').hidden = true;
       pickerPlaceholder.hidden = true;
       cameraVideo.hidden = false;
+      reticle.style.left = '';
+      reticle.style.top = '';
       reticle.hidden = false;
       cameraVideo.srcObject = cameraStream;
       await cameraVideo.play().catch(() => {});
       cameraToggleBtn.textContent = dict().cameraStop;
       pickerStatus.textContent = '';
+      updateCameraFreezeUI();
       cameraRaf = requestAnimationFrame(sampleCameraFrame);
     } catch (err) {
       stopCamera();
@@ -979,14 +1050,18 @@
   }
 
   cameraToggleBtn.onclick = startCamera;
+  cameraFreezeBtn.onclick = toggleCameraFreeze;
+  cameraVideo.onclick = toggleCameraFreeze;
 
-  // Local photo sampling (never uploaded).
+  // Local photo sampling (never uploaded) with continuous drag + reticle tracking.
   function pickFromPhotoEvent(e) {
     if (!photoLoaded) return;
     const rect = photoCanvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const x = Math.max(0, Math.min(photoCanvas.width - 1, Math.round((e.clientX - rect.left) * (photoCanvas.width / rect.width))));
-    const y = Math.max(0, Math.min(photoCanvas.height - 1, Math.round((e.clientY - rect.top) * (photoCanvas.height / rect.height))));
+    const clampedX = Math.max(rect.left, Math.min(rect.right, e.clientX));
+    const clampedY = Math.max(rect.top, Math.min(rect.bottom, e.clientY));
+    const x = Math.max(0, Math.min(photoCanvas.width - 1, Math.round((clampedX - rect.left) * (photoCanvas.width / rect.width))));
+    const y = Math.max(0, Math.min(photoCanvas.height - 1, Math.round((clampedY - rect.top) * (photoCanvas.height / rect.height))));
     const ctx = photoCanvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     const sx = Math.max(0, x - 2);
@@ -999,9 +1074,28 @@
     for (let i = 0; i < pixels.length; i += 4) {
       r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2];
     }
+    const boxRect = cameraBox.getBoundingClientRect();
+    reticle.style.left = (clampedX - boxRect.left) + 'px';
+    reticle.style.top = (clampedY - boxRect.top) + 'px';
+    reticle.hidden = false;
     updateSamplePreview(SwatchColor.rgbToHex(r / count, g / count, b / count));
   }
-  photoCanvas.addEventListener('pointerdown', pickFromPhotoEvent);
+  photoCanvas.addEventListener('pointerdown', e => {
+    photoDragging = true;
+    try { photoCanvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    pickFromPhotoEvent(e);
+  });
+  photoCanvas.addEventListener('pointermove', e => {
+    if (!photoDragging) return;
+    pickFromPhotoEvent(e);
+  });
+  const endPhotoDrag = e => {
+    if (!photoDragging) return;
+    photoDragging = false;
+    try { photoCanvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+  };
+  photoCanvas.addEventListener('pointerup', endPhotoDrag);
+  photoCanvas.addEventListener('pointercancel', endPhotoDrag);
 
   el('photoInput').addEventListener('change', e => {
     const file = e.target.files?.[0];
@@ -1020,7 +1114,10 @@
       photoLoaded = true;
       pickerPlaceholder.hidden = true;
       cameraVideo.hidden = true;
-      reticle.hidden = true;
+      reticle.style.left = '';
+      reticle.style.top = '';
+      reticle.classList.remove('frozen');
+      reticle.hidden = false;
       photoCanvas.hidden = false;
       el('photoHint').hidden = false;
       URL.revokeObjectURL(photoObjectUrl);
@@ -1061,9 +1158,11 @@
     const norm = SwatchColor.normalizeHex(sampleHex);
     if (!norm) return;
     let sw = customSwatches.find(c => c.hex === norm);
+    let droppedFromTray = false;
     if (!sw) {
       if (customSwatches.length >= MAX_CUSTOM) {
         const dropped = customSwatches.shift();
+        droppedFromTray = trayIds.includes(dropped.id);
         trayIds = trayIds.filter(id => id !== dropped.id);
       }
       sw = { id: 'CS-' + customSeq++, hex: norm, custom: true, seq: customSeq - 1 };
@@ -1077,14 +1176,16 @@
     stopCamera();
     pickerDialog.close();
     playCardPull(false);
-    showToast(dict().sampleAdded);
+    showToast(droppedFromTray ? dict().customCapNote : dict().sampleAdded);
     renderAll();
     saveState();
   };
 
   el('pickerBtn').onclick = () => {
     const cur = swatchById(focusedId);
-    pickerStatus.textContent = '';
+    if (!cameraStream && !photoLoaded) {
+      pickerStatus.textContent = dict().pickerIdleHint;
+    }
     updateSamplePreview(cur?.hex || sampleHex);
     pickerDialog.showModal();
   };
@@ -1103,6 +1204,16 @@
     const idx = Math.max(0, deck.findIndex(s => s.id === focusedId));
     const slice = [deck[Math.max(0, idx - 1)], deck[idx], deck[Math.min(deck.length - 1, idx + 1)]];
     return [...new Map(slice.map(s => [s.id, s])).values()];
+  }
+
+  function fitCanvasText(ctx, text, maxW) {
+    const raw = String(text || '');
+    if (ctx.measureText(raw).width <= maxW) return raw;
+    let end = raw.length;
+    while (end > 1 && ctx.measureText(raw.slice(0, end) + '…').width > maxW) {
+      end--;
+    }
+    return raw.slice(0, end).trimEnd() + '…';
   }
 
   function renderPaletteCardCanvas() {
@@ -1183,33 +1294,35 @@
       ctx.fillRect(x, cardY, cardW, chipH);
 
       // Labels below chip
-      const tx = x + 22;
-      let ty = cardY + chipH + 46;
       const smallCard = items.length >= 4;
+      const padInner = smallCard ? 16 : 22;
+      const tx = x + padInner;
+      const maxTextW = cardW - padInner * 2;
+      let ty = cardY + chipH + 46;
       ctx.fillStyle = '#1f2421';
-      ctx.font = `700 ${smallCard ? 22 : 26}px ui-monospace, Menlo, Consolas, monospace`;
-      ctx.fillText(sw.id, tx, ty);
+      ctx.font = `700 ${smallCard ? 21 : 26}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText(sw.id, tx, ty, maxTextW);
 
       ty += 36;
-      ctx.font = `600 ${smallCard ? 21 : 25}px system-ui, -apple-system, sans-serif`;
-      ctx.fillText(swatchName(sw).slice(0, smallCard ? 10 : 14), tx, ty);
+      ctx.font = `600 ${smallCard ? 20 : 25}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(fitCanvasText(ctx, swatchName(sw), maxTextW), tx, ty, maxTextW);
 
       ty += 42;
       ctx.fillStyle = '#2e3d35';
-      ctx.font = `600 ${smallCard ? 20 : 24}px ui-monospace, Menlo, Consolas, monospace`;
-      ctx.fillText(data.hexText, tx, ty);
+      ctx.font = `600 ${smallCard ? 19 : 24}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText(data.hexText, tx, ty, maxTextW);
 
       ty += 34;
       ctx.fillStyle = '#5c645e';
-      ctx.font = `400 ${smallCard ? 16 : 18}px ui-monospace, Menlo, Consolas, monospace`;
-      ctx.fillText('RGB ' + data.rgbText, tx, ty);
+      ctx.font = `400 ${smallCard ? 14 : 18}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText('RGB ' + data.rgbText, tx, ty, maxTextW);
       ty += 28;
-      ctx.fillText('HSL ' + data.hslText, tx, ty);
+      ctx.fillText('HSL ' + data.hslText, tx, ty, maxTextW);
       ty += 28;
-      ctx.fillText('CMYK≈ ' + data.cmykText, tx, ty);
+      ctx.fillText('CMYK≈ ' + data.cmykText, tx, ty, maxTextW);
     });
 
-    // Adjacent WCAG contrast strip
+    // WCAG contrast strip (1 card: vs White & Ink; 2-4 cards: active/anchor vs remaining cards)
     let py = 1126;
     ctx.strokeStyle = 'rgba(46, 61, 53, 0.16)';
     ctx.lineWidth = 1.5;
@@ -1222,16 +1335,30 @@
     ctx.font = '600 22px system-ui, -apple-system, sans-serif';
     ctx.fillText('WCAG 2.1', 92, py + 8);
 
+    const wcagPairs = [];
+    if (items.length === 1) {
+      const only = items[0];
+      wcagPairs.push({ hexA: only.hex, hexB: '#FFFFFF' });
+      wcagPairs.push({ hexA: only.hex, hexB: '#1A1C1A' });
+    } else {
+      const anchor = items.find(s => s.id === focusedId) || items[0];
+      for (const other of items) {
+        if (other.id !== anchor.id) wcagPairs.push({ hexA: anchor.hex, hexB: other.hex });
+      }
+    }
+
     let cx = 240;
-    for (let i = 0; i < items.length - 1; i++) {
-      const a = items[i];
-      const b = items[i + 1];
-      const ratio = SwatchColor.contrastRatio(a.hex, b.hex);
+    for (const pair of wcagPairs) {
+      const ratio = SwatchColor.contrastRatio(pair.hexA, pair.hexB);
       const grade = SwatchColor.wcagGrade(ratio);
-      ctx.fillStyle = a.hex;
+      ctx.fillStyle = pair.hexA;
       ctx.fillRect(cx, py - 14, 24, 24);
-      ctx.fillStyle = b.hex;
+      ctx.strokeStyle = 'rgba(31, 36, 33, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx, py - 14, 24, 24);
+      ctx.fillStyle = pair.hexB;
       ctx.fillRect(cx + 28, py - 14, 24, 24);
+      ctx.strokeRect(cx + 28, py - 14, 24, 24);
       ctx.fillStyle = '#1f2421';
       ctx.font = '600 24px ui-monospace, Menlo, Consolas, monospace';
       ctx.fillText(`${ratio.toFixed(1)}:1 ${grade.code}`, cx + 64, py + 7);
@@ -1335,6 +1462,10 @@
       if (t[key] !== undefined) renderRichParagraph(node, t[key]);
     }
     cameraToggleBtn.textContent = cameraStream ? t.cameraStop : t.cameraStart;
+    updateCameraFreezeUI();
+    if (!cameraStream && !photoLoaded && pickerDialog.open) {
+      pickerStatus.textContent = t.pickerIdleHint;
+    }
     renderVersionAndFooterLink();
     renderAll();
   }

@@ -2,7 +2,7 @@
 
 Live site: [https://peterkuo.github.io/swatch-fan/](https://peterkuo.github.io/swatch-fan/) · Catalog: [https://peterkuo.github.io/webApps/](https://peterkuo.github.io/webApps/)
 
-A tactile Pantone-style matte swatch fan deck (`v001 · Beta`) for phones, tablets, and desktop browsers. Brush across fanned matte swatch cards with your thumb (accompanied by subtle synthesized paper friction audio), tap to pull up to 4 cards side by side, inspect live HEX / RGB / HSL / approximate CMYK values and WCAG 2.1 contrast ratios, optionally sample a reference color with the camera or a local photo, and export a minimal 1200×1500 PNG palette card offline.
+A tactile Pantone-style matte swatch fan deck (`v002 · Beta`) for phones, tablets, and desktop browsers. Brush across fanned matte swatch cards with your thumb (accompanied by subtle synthesized paper friction audio), tap to pull up to 4 cards side by side, inspect live HEX / RGB / HSL / approximate CMYK values and WCAG 2.1 contrast ratios, optionally sample a reference color with the camera or a local photo, and export a minimal 1200×1500 PNG palette card offline.
 
 ## Key Features
 

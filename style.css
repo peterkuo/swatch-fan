@@ -570,6 +570,8 @@ button:disabled {
   letter-spacing: 0.02em;
 }
 .tray-remove {
+  position: relative;
+  z-index: 2;
   min-width: 24px;
   min-height: 24px;
   width: 24px;
@@ -583,6 +585,15 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+.tray-remove::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 .tray-remove:hover { background: rgba(128, 128, 128, 0.36); }
 .tray-item-bottom {
@@ -783,11 +794,12 @@ button:disabled {
 }
 .tool-btn:hover { background: #efede6; }
 
-/* Non-shifting floating toast */
+/* Non-shifting floating toast (Top Layer via popover="manual" when supported) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
+  margin: 0;
+  border: 0;
   transform: translate(-50%, 10px);
   background: #1f2622;
   color: #f7f6f1;
@@ -804,6 +816,11 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.toast:popover-open {
+  position: fixed;
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
+  margin: 0;
 }
 .toast.show {
   opacity: 1;
@@ -874,6 +891,9 @@ dialog::backdrop {
   object-fit: cover;
   display: block;
 }
+.camera-box video {
+  cursor: pointer;
+}
 .camera-box canvas {
   object-fit: contain;
   cursor: crosshair;
@@ -890,6 +910,34 @@ dialog::backdrop {
   border: 2px solid #ffffff;
   box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7);
   pointer-events: none;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.reticle.frozen {
+  border-color: #f4c452;
+  box-shadow: 0 0 0 2px rgba(24, 28, 25, 0.85), 0 0 12px rgba(244, 196, 82, 0.55);
+  transform: scale(1.12);
+}
+.camera-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(24, 28, 25, 0.74);
+  color: #faf9f5;
+  font-size: 0.74rem;
+  font-weight: 550;
+  white-space: nowrap;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+.camera-badge.frozen {
+  background: rgba(154, 107, 22, 0.92);
+  color: #fffdf7;
 }
 .picker-placeholder {
   display: flex;
@@ -1127,9 +1175,9 @@ dialog::backdrop {
   .panel-head { margin-bottom: 6px; }
   .panel-title { font-size: 0.85rem; }
   .mini-btn { min-height: 30px; font-size: 0.75rem; padding: 3px 9px; }
-  .tray-slots { min-height: 70px; border-radius: 10px; }
+  .tray-slots { min-height: 62px; border-radius: 10px; }
   .tray-item { padding: 5px 6px 6px; }
-  .tray-remove { width: 20px; height: 20px; min-width: 20px; min-height: 20px; font-size: 0.8rem; }
+  .tray-remove { width: 22px; height: 22px; min-width: 22px; min-height: 22px; font-size: 0.82rem; }
   .tray-code { font-size: 0.62rem; }
   .tray-hex { font-size: 0.66rem; }
   .tray-name { display: none; }
@@ -1140,7 +1188,7 @@ dialog::backdrop {
   .active-head {
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 8px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .active-chip { width: 32px; height: 32px; border-radius: 8px; }
   .active-name { font-size: 0.92rem; }
@@ -1149,7 +1197,7 @@ dialog::backdrop {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    padding-top: 5px;
+    padding-top: 4px;
     border-top: 1px dashed var(--line);
   }
   .format-grid {
@@ -1157,12 +1205,12 @@ dialog::backdrop {
     gap: 5px;
   }
   .format-cell {
-    padding: 5px 6px;
+    padding: 5px 7px;
     min-height: 44px;
     border-radius: 8px;
   }
-  .fmt-label { font-size: 0.58rem; }
-  .fmt-val { font-size: 0.64rem; }
+  .fmt-label { font-size: 0.6rem; }
+  .fmt-val { font-size: 0.72rem; }
 
   .action-bar { gap: 6px; }
   .tool-btn { min-height: 40px; padding: 7px 6px; font-size: 0.8rem; }
@@ -1170,26 +1218,38 @@ dialog::backdrop {
   .fan-column { order: 2; padding: 9px 10px 10px; gap: 6px; border-radius: 16px; }
   .deck-tabs { padding: 3px; }
   .deck-tab { min-height: 32px; padding: 4px 10px; font-size: 0.76rem; }
-  .fan-stage { height: clamp(220px, 28vh, 250px); }
+  .fan-stage { height: clamp(196px, 25vh, 236px); }
   .swatch-card {
     --card-w: clamp(54px, 14.5vw, 66px);
-    --card-h: clamp(168px, 22vh, 198px);
-    bottom: 16px;
+    --card-h: clamp(154px, 20vh, 186px);
+    bottom: 14px;
   }
-  .swatch-label { flex-basis: 48px; padding: 4px 5px 10px; }
+  .swatch-label { flex-basis: 46px; padding: 4px 5px 8px; }
   .swatch-code { font-size: 0.52rem; }
   .swatch-hex { font-size: 0.48rem; }
   .swatch-title { font-size: 0.5rem; }
-  .fan-rivet { bottom: 19px; width: 20px; height: 20px; margin-left: -10px; }
+  .fan-rivet { bottom: 17px; width: 20px; height: 20px; margin-left: -10px; }
   .fan-controls button { min-height: 40px; padding: 6px 12px; font-size: 0.84rem; }
   #spreadRange { min-height: 40px; }
+}
+
+@media (max-width: 560px) {
+  .format-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .format-cell {
+    padding: 5px 8px;
+    min-height: 44px;
+  }
+  .fmt-label { font-size: 0.62rem; }
+  .fmt-val { font-size: 0.78rem; }
 }
 
 @media (max-width: 390px) {
   .action-bar { gap: 5px; }
   .tool-btn svg { width: 15px; height: 15px; }
   .tool-btn { font-size: 0.76rem; gap: 4px; }
-  .format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fmt-val { font-size: 0.74rem; }
 }
 

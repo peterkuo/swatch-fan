@@ -1,7 +1,7 @@
 # 專案交接（swatch-fan）
 
 ## 目標與使用情境
-- 產品名稱：**扇形色票卡（Swatch Fan）**，版本 `v001 · Beta`。
+- 產品名稱：**扇形色票卡（Swatch Fan）**，版本 `v002 · Beta`。
 - 賣點草稿（供公開清單參考）：Pantone 風格實體扇形色票卡，拇指撥開帶細微紙張磨擦阻尼音效，可抽出並排檢視 WCAG 對比度與匯出極簡配色小卡 PNG。
 - 主要裝置：行動裝置優先（單手拇指橫掃展開、比較托盤在上方視線區），桌面瀏覽器採左扇右比較雙欄並排，支援滑鼠與鍵盤快捷鍵。
 
@@ -25,6 +25,11 @@
 - 全專案零外部套件、零 CDN、零外部圖示或字型；授權為 MIT License（TaiOne）。
 
 ## 本次更新的通用偏好與範本同步狀態
+- 2026-12-26：依 `docs/REVIEW.md` 完成 `v002 · Beta` 修繕：
+  - 手機斷點與熱區（`style.css`）：`.format-grid` 兩欄斷點從 `390px` 放寬至 `560px`（避免 393–430px 機型截斷 RGB/HSL/CMYK 讀數）；`.tray-remove` 透過 `::after` 偽元素補齊 `44×44px` 觸控熱區；壓緊手機上方與扇形高度讓 `.fan-controls` 穩坐首屏。
+  - 跨張 WCAG 對比與 PNG 排版修復（`app.js`）：`.tray-pair-bar` 改以目前選中托盤卡（anchor）對比托盤內其餘各卡；PNG 匯出在 1 張卡時顯示對白／深墨對比（消除孤兒標題），4 張卡時以 `fitCanvasText` 加 `…` 截斷色名並縮小／內縮 `CMYK≈` 確保不出界。
+  - 參考取色單手鎖色與引導（`app.js`、`index.html`、`style.css`、`locales.js`）：開啟時顯示引導語（`pickerIdleHint`）；相機模式支援點擊畫面或按鈕「定格鎖色／繼續取色」；本機照片支援 `pointermove` 連續滑動吸色與 `.reticle` 準星追蹤；自訂取色達上限踢出托盤卡時提示；收合狀態（`spread < 15`）點擊自動展開。
+  - 落實 R098 Top Layer Toast（`popover="manual"`）與 R099 單張移出托盤支援 Undo；同步補齊 18 語系新鍵值並重建 `offline.html`。
 - 2026-12-25：新建專案直接採最新 `webapp-kit` 範本與 `docs/TASTE.md`（v1），已建置 `.webapp-kit` 基準與 `docs/WEBAPP-RULES.md`。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
@@ -48,6 +53,7 @@ node ../webapp-kit/tools/stability-smoke.mjs swatch-fan
 - GoatCounter 端點：`https://taione.goatcounter.com/count`，固定路徑 `/swatch-fan/`（僅正式站連線時送出，排除參數與離線檔）。
 
 ## 已測項目與結果、實機待測項目
+- `v002`（2026-12-26）全量驗證：`node --test tools/verify.mjs` 20/20 PASS、`stability-lint.mjs swatch-fan` PASS（0 error, 0 warn）、`stability-smoke.mjs swatch-fan` PASS（5/5 gates），已重建 `offline.html`。
 - `node --test tools/verify.mjs`：20/20 PASS（含 18 語系、`offline.html` 隔離與授權、SW 快取一致性、GoatCounter 範圍隔離、色差/WCAG/80 張色票完整性）。
 - `node ../webapp-kit/tools/stability-lint.mjs swatch-fan --strict`：PASS（0 error, 0 warn）。
 - `node ../webapp-kit/tools/stability-smoke.mjs swatch-fan`：PASS（5/5 gates）。

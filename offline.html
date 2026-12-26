@@ -586,6 +586,8 @@ button:disabled {
   letter-spacing: 0.02em;
 }
 .tray-remove {
+  position: relative;
+  z-index: 2;
   min-width: 24px;
   min-height: 24px;
   width: 24px;
@@ -599,6 +601,15 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+.tray-remove::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 .tray-remove:hover { background: rgba(128, 128, 128, 0.36); }
 .tray-item-bottom {
@@ -799,11 +810,12 @@ button:disabled {
 }
 .tool-btn:hover { background: #efede6; }
 
-/* Non-shifting floating toast */
+/* Non-shifting floating toast (Top Layer via popover="manual" when supported) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
+  margin: 0;
+  border: 0;
   transform: translate(-50%, 10px);
   background: #1f2622;
   color: #f7f6f1;
@@ -820,6 +832,11 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.toast:popover-open {
+  position: fixed;
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
+  margin: 0;
 }
 .toast.show {
   opacity: 1;
@@ -890,6 +907,9 @@ dialog::backdrop {
   object-fit: cover;
   display: block;
 }
+.camera-box video {
+  cursor: pointer;
+}
 .camera-box canvas {
   object-fit: contain;
   cursor: crosshair;
@@ -906,6 +926,34 @@ dialog::backdrop {
   border: 2px solid #ffffff;
   box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7);
   pointer-events: none;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.reticle.frozen {
+  border-color: #f4c452;
+  box-shadow: 0 0 0 2px rgba(24, 28, 25, 0.85), 0 0 12px rgba(244, 196, 82, 0.55);
+  transform: scale(1.12);
+}
+.camera-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(24, 28, 25, 0.74);
+  color: #faf9f5;
+  font-size: 0.74rem;
+  font-weight: 550;
+  white-space: nowrap;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+.camera-badge.frozen {
+  background: rgba(154, 107, 22, 0.92);
+  color: #fffdf7;
 }
 .picker-placeholder {
   display: flex;
@@ -1143,9 +1191,9 @@ dialog::backdrop {
   .panel-head { margin-bottom: 6px; }
   .panel-title { font-size: 0.85rem; }
   .mini-btn { min-height: 30px; font-size: 0.75rem; padding: 3px 9px; }
-  .tray-slots { min-height: 70px; border-radius: 10px; }
+  .tray-slots { min-height: 62px; border-radius: 10px; }
   .tray-item { padding: 5px 6px 6px; }
-  .tray-remove { width: 20px; height: 20px; min-width: 20px; min-height: 20px; font-size: 0.8rem; }
+  .tray-remove { width: 22px; height: 22px; min-width: 22px; min-height: 22px; font-size: 0.82rem; }
   .tray-code { font-size: 0.62rem; }
   .tray-hex { font-size: 0.66rem; }
   .tray-name { display: none; }
@@ -1156,7 +1204,7 @@ dialog::backdrop {
   .active-head {
     grid-template-columns: 32px minmax(0, 1fr);
     gap: 8px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .active-chip { width: 32px; height: 32px; border-radius: 8px; }
   .active-name { font-size: 0.92rem; }
@@ -1165,7 +1213,7 @@ dialog::backdrop {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    padding-top: 5px;
+    padding-top: 4px;
     border-top: 1px dashed var(--line);
   }
   .format-grid {
@@ -1173,12 +1221,12 @@ dialog::backdrop {
     gap: 5px;
   }
   .format-cell {
-    padding: 5px 6px;
+    padding: 5px 7px;
     min-height: 44px;
     border-radius: 8px;
   }
-  .fmt-label { font-size: 0.58rem; }
-  .fmt-val { font-size: 0.64rem; }
+  .fmt-label { font-size: 0.6rem; }
+  .fmt-val { font-size: 0.72rem; }
 
   .action-bar { gap: 6px; }
   .tool-btn { min-height: 40px; padding: 7px 6px; font-size: 0.8rem; }
@@ -1186,26 +1234,38 @@ dialog::backdrop {
   .fan-column { order: 2; padding: 9px 10px 10px; gap: 6px; border-radius: 16px; }
   .deck-tabs { padding: 3px; }
   .deck-tab { min-height: 32px; padding: 4px 10px; font-size: 0.76rem; }
-  .fan-stage { height: clamp(220px, 28vh, 250px); }
+  .fan-stage { height: clamp(196px, 25vh, 236px); }
   .swatch-card {
     --card-w: clamp(54px, 14.5vw, 66px);
-    --card-h: clamp(168px, 22vh, 198px);
-    bottom: 16px;
+    --card-h: clamp(154px, 20vh, 186px);
+    bottom: 14px;
   }
-  .swatch-label { flex-basis: 48px; padding: 4px 5px 10px; }
+  .swatch-label { flex-basis: 46px; padding: 4px 5px 8px; }
   .swatch-code { font-size: 0.52rem; }
   .swatch-hex { font-size: 0.48rem; }
   .swatch-title { font-size: 0.5rem; }
-  .fan-rivet { bottom: 19px; width: 20px; height: 20px; margin-left: -10px; }
+  .fan-rivet { bottom: 17px; width: 20px; height: 20px; margin-left: -10px; }
   .fan-controls button { min-height: 40px; padding: 6px 12px; font-size: 0.84rem; }
   #spreadRange { min-height: 40px; }
+}
+
+@media (max-width: 560px) {
+  .format-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .format-cell {
+    padding: 5px 8px;
+    min-height: 44px;
+  }
+  .fmt-label { font-size: 0.62rem; }
+  .fmt-val { font-size: 0.78rem; }
 }
 
 @media (max-width: 390px) {
   .action-bar { gap: 5px; }
   .tool-btn svg { width: 15px; height: 15px; }
   .tool-btn { font-size: 0.76rem; gap: 4px; }
-  .format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fmt-val { font-size: 0.74rem; }
 }
 
@@ -1232,7 +1292,7 @@ dialog::backdrop {
     <header class="topbar">
       <div class="brand-row">
         <strong id="appTitle" data-text="appTitle">Swatch Fan</strong>
-        <small id="version" dir="ltr">v001 · Beta <span class="author-tag">by TaiOne</span></small>
+        <small id="version" dir="ltr">v002 · Beta <span class="author-tag">by TaiOne</span></small>
       </div>
       <div class="top-actions">
         <select id="language" aria-label="Language"></select>
@@ -1297,7 +1357,7 @@ dialog::backdrop {
             </div>
           </div>
           <div id="traySlots" class="tray-slots" aria-live="polite"></div>
-          <p id="trayHint" class="tray-hint" data-text="trayHint">Tap any card in the fan to pull up to 4 swatches side by side.</p>
+          <p id="trayHint" class="tray-hint" data-text="trayHint">Swipe or tap to preview, then tap again to pull up to 4 swatches.</p>
         </div>
 
         <article class="readout-card" id="readoutCard" aria-live="polite">
@@ -1373,7 +1433,7 @@ dialog::backdrop {
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
 
   <dialog id="pickerDialog" class="sheet-dialog" aria-labelledby="pickerTitle">
     <form method="dialog" class="dialog-head">
@@ -1387,6 +1447,7 @@ dialog::backdrop {
         <video id="cameraVideo" autoplay playsinline muted hidden></video>
         <canvas id="photoCanvas" hidden></canvas>
         <div id="reticle" class="reticle" hidden></div>
+        <div id="cameraBadge" class="camera-badge" hidden></div>
         <div id="pickerPlaceholder" class="picker-placeholder">
           <div id="sampleSwatchBig" class="sample-swatch-big"></div>
           <p id="pickerStatus" class="picker-status"></p>
@@ -1395,6 +1456,7 @@ dialog::backdrop {
 
       <div class="picker-controls">
         <button id="cameraToggleBtn" type="button" class="primary-btn" data-text="cameraStart">Open camera</button>
+        <button id="cameraFreezeBtn" type="button" class="ghost-btn" data-text="cameraFreeze" hidden>Freeze</button>
         <label class="file-btn">
           <span data-text="photoLoad">Load local photo</span>
           <input id="photoInput" type="file" accept="image/*" hidden>
@@ -1474,7 +1536,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1520,7 +1582,7 @@ const messages = {
     "fanCollapse": "Fold",
     "fanExpand": "Fan out",
     "trayTitle": "Compare",
-    "trayHint": "Tap any card in the fan to pull up to 4 swatches side by side.",
+    "trayHint": "Swipe or tap to preview, then tap again to pull up to 4 swatches.",
     "trayEmpty": "No cards pulled yet. Tap a swatch below or press Pull.",
     "pullCard": "Pull",
     "pulledCard": "Pulled",
@@ -1556,7 +1618,7 @@ const messages = {
     "cameraUnavailable": "Camera is unavailable here (requires HTTPS or camera permission). Use a local photo or hex input instead.",
     "cameraDenied": "Camera access was declined. Use a local photo or hex input instead.",
     "photoLoad": "Load local photo",
-    "photoHint": "Tap anywhere on the photo to sample a reference color.",
+    "photoHint": "Tap or drag across the photo to sample a reference color.",
     "screenDropper": "Screen eyedropper",
     "manualHex": "Hex input",
     "nearestTitle": "Nearest fan swatches",
@@ -1576,7 +1638,12 @@ const messages = {
     "customSwatch": "Custom",
     "trayFull": "Up to 4 swatches. Remove one first.",
     "clearedToast": "Tray cleared",
-    "customCapNote": "Sample updated"
+    "customCapNote": "Sample updated",
+    "pickerIdleHint": "Open the camera, load a photo, or enter a hex code to match swatches.",
+    "cameraFreeze": "Freeze",
+    "cameraResume": "Resume",
+    "cameraFrozenStatus": "Frozen — tap to resume",
+    "cameraLiveHint": "Tap preview to freeze"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1618,7 +1685,7 @@ const messages = {
     "fanCollapse": "合攏",
     "fanExpand": "扇開",
     "trayTitle": "並排對比",
-    "trayHint": "輕點色票卡抽出，最多 4 張並排對比。",
+    "trayHint": "滑動或輕點預覽，再點一下抽入比對（最多 4 張）。",
     "trayEmpty": "尚未抽出色卡。輕點下方色票或按「抽出」。",
     "pullCard": "抽出",
     "pulledCard": "已抽出",
@@ -1654,7 +1721,7 @@ const messages = {
     "cameraUnavailable": "此環境無法開啟相機（需 HTTPS 安全連線或授權）。請改用本機照片或手動色碼。",
     "cameraDenied": "相機權限未開啟，請改用本機照片或手動色碼。",
     "photoLoad": "選擇本機照片",
-    "photoHint": "輕點照片任意處即可吸取參考色。",
+    "photoHint": "輕點或拖曳照片任意處即可即時吸取參考色。",
     "screenDropper": "螢幕吸管",
     "manualHex": "手動色碼",
     "nearestTitle": "最接近的扇形色票",
@@ -1674,7 +1741,12 @@ const messages = {
     "customSwatch": "參考",
     "trayFull": "最多並排 4 張，請先移出一張。",
     "clearedToast": "已清空對比托盤",
-    "customCapNote": "已更新參考色票"
+    "customCapNote": "已更新參考色票",
+    "pickerIdleHint": "開啟相機、選擇本機照片或輸入色碼，尋找最接近的色票。",
+    "cameraFreeze": "定格鎖色",
+    "cameraResume": "繼續取色",
+    "cameraFrozenStatus": "已定格 — 點擊畫面繼續",
+    "cameraLiveHint": "點擊畫面定格鎖色"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1716,7 +1788,7 @@ const messages = {
     "fanCollapse": "合拢",
     "fanExpand": "扇开",
     "trayTitle": "并排对比",
-    "trayHint": "轻点色票卡抽出，最多 4 张并排对比。",
+    "trayHint": "滑动或轻点预览，再点一下抽入对比（最多 4 张）。",
     "trayEmpty": "尚未抽出色卡。轻点下方色票或按“抽出”。",
     "pullCard": "抽出",
     "pulledCard": "已抽出",
@@ -1752,7 +1824,7 @@ const messages = {
     "cameraUnavailable": "此环境无法开启相机（需 HTTPS 安全连接或授权）。请改用本地照片或手动色码。",
     "cameraDenied": "相机权限未开启，请改用本地照片或手动色码。",
     "photoLoad": "选择本地照片",
-    "photoHint": "轻点照片任意处即可吸取参考色。",
+    "photoHint": "轻点或拖动照片任意处即可实时吸取参考色。",
     "screenDropper": "屏幕吸管",
     "manualHex": "手动色码",
     "nearestTitle": "最接近的扇形色票",
@@ -1772,7 +1844,12 @@ const messages = {
     "customSwatch": "参考",
     "trayFull": "最多并排 4 张，请先移出一张。",
     "clearedToast": "已清空对比托盘",
-    "customCapNote": "已更新参考色票"
+    "customCapNote": "已更新参考色票",
+    "pickerIdleHint": "开启相机、选择本地照片或输入色码，寻找最接近的色票。",
+    "cameraFreeze": "定格锁色",
+    "cameraResume": "继续取色",
+    "cameraFrozenStatus": "已定格 — 点击画面继续",
+    "cameraLiveHint": "点击画面定格锁色"
   },
   "ja": {
     "name": "日本語",
@@ -1814,7 +1891,7 @@ const messages = {
     "fanCollapse": "閉じる",
     "fanExpand": "開く",
     "trayTitle": "並列比較",
-    "trayHint": "カードをタップして最大4枚まで並べて比較できます。",
+    "trayHint": "なぞるかタップでプレビューし、もう一度タップで最大4枚を比較トレイに追加します。",
     "trayEmpty": "まだカードがありません。下からタップするか「引き出す」を押してください。",
     "pullCard": "引き出す",
     "pulledCard": "追加済み",
@@ -1850,7 +1927,7 @@ const messages = {
     "cameraUnavailable": "ここではカメラを利用できません（HTTPSまたは権限が必要です）。写真かHEX入力を使ってください。",
     "cameraDenied": "カメラが拒否されました。写真かHEX入力を使ってください。",
     "photoLoad": "写真を選ぶ",
-    "photoHint": "写真の上をタップして参考色を取得します。",
+    "photoHint": "写真をタップまたはドラッグして参考色を取得します。",
     "screenDropper": "画面スポイト",
     "manualHex": "HEX入力",
     "nearestTitle": "近いカラーチップ",
@@ -1870,7 +1947,12 @@ const messages = {
     "customSwatch": "参考色",
     "trayFull": "最大4枚までです。1枚外してください。",
     "clearedToast": "トレイを空にしました",
-    "customCapNote": "参考色を更新しました"
+    "customCapNote": "参考色を更新しました",
+    "pickerIdleHint": "カメラを開く、写真を選ぶ、またはHEX入力で近い色票を探せます。",
+    "cameraFreeze": "一時停止",
+    "cameraResume": "再開",
+    "cameraFrozenStatus": "固定中 — タップで再開",
+    "cameraLiveHint": "画面タップで色を固定"
   },
   "ko": {
     "name": "한국어",
@@ -1912,7 +1994,7 @@ const messages = {
     "fanCollapse": "접기",
     "fanExpand": "펼치기",
     "trayTitle": "나란히 비교",
-    "trayHint": "카드를 탭해 최대 4장까지 나란히 비교하세요.",
+    "trayHint": "밀거나 탭해 미리 보고, 한 번 더 탭해 최대 4장을 비교 트레이에 담으세요.",
     "trayEmpty": "꺼낸 카드가 없습니다. 아래 카드를 탭하거나 꺼내기를 누르세요.",
     "pullCard": "꺼내기",
     "pulledCard": "추가됨",
@@ -1948,7 +2030,7 @@ const messages = {
     "cameraUnavailable": "카메라를 사용할 수 없습니다(HTTPS/권한 필요). 사진이나 HEX를 사용하세요.",
     "cameraDenied": "카메라 권한이 거부되었습니다.",
     "photoLoad": "사진 불러오기",
-    "photoHint": "사진을 탭해 참고 색을 추출하세요.",
+    "photoHint": "사진을 탭하거나 드래그해 참고 색을 추출하세요.",
     "screenDropper": "화면 스포이드",
     "manualHex": "HEX 입력",
     "nearestTitle": "가까운 스와치",
@@ -1968,7 +2050,12 @@ const messages = {
     "customSwatch": "사용자",
     "trayFull": "최대 4장까지 비교할 수 있습니다.",
     "clearedToast": "트레이를 비웠습니다",
-    "customCapNote": "참고 색 업데이트됨"
+    "customCapNote": "참고 색 업데이트됨",
+    "pickerIdleHint": "카메라, 로컬 사진 또는 HEX 입력으로 가장 가까운 스와치를 찾으세요.",
+    "cameraFreeze": "화면 고정",
+    "cameraResume": "다시 측정",
+    "cameraFrozenStatus": "고정됨 — 탭하여 재개",
+    "cameraLiveHint": "화면을 탭해 색상 고정"
   },
   "es": {
     "name": "Español",
@@ -2010,7 +2097,7 @@ const messages = {
     "fanCollapse": "Cerrar",
     "fanExpand": "Abrir",
     "trayTitle": "Comparar",
-    "trayHint": "Toca una tarjeta para sacar hasta 4 muestras en paralelo.",
+    "trayHint": "Desliza o toca para previsualizar y vuelve a tocar para sacar hasta 4 muestras.",
     "trayEmpty": "No hay tarjetas extraídas. Toca abajo o pulsa Sacar.",
     "pullCard": "Sacar",
     "pulledCard": "Añadida",
@@ -2046,7 +2133,7 @@ const messages = {
     "cameraUnavailable": "Cámara no disponible (requiere HTTPS o permiso). Usa una foto o HEX.",
     "cameraDenied": "Permiso de cámara denegado.",
     "photoLoad": "Cargar foto local",
-    "photoHint": "Toca la foto para tomar una muestra.",
+    "photoHint": "Toca o arrastra sobre la foto para muestrear un color.",
     "screenDropper": "Cuentagotas",
     "manualHex": "Código HEX",
     "nearestTitle": "Muestras más cercanas",
@@ -2066,7 +2153,12 @@ const messages = {
     "customSwatch": "Ref.",
     "trayFull": "Máximo 4 muestras. Quita una primero.",
     "clearedToast": "Bandeja vaciada",
-    "customCapNote": "Muestra actualizada"
+    "customCapNote": "Muestra actualizada",
+    "pickerIdleHint": "Abre la cámara, carga una foto o escribe un HEX para buscar muestras cercanas.",
+    "cameraFreeze": "Congelar",
+    "cameraResume": "Reanudar",
+    "cameraFrozenStatus": "Congelado — toca para reanudar",
+    "cameraLiveHint": "Toca la vista para congelar"
   },
   "pt": {
     "name": "Português",
@@ -2108,7 +2200,7 @@ const messages = {
     "fanCollapse": "Fechar",
     "fanExpand": "Abrir",
     "trayTitle": "Comparar",
-    "trayHint": "Toque num cartão para comparar até 4 cores.",
+    "trayHint": "Deslize ou toque para pré-visualizar e toque novamente para puxar até 4 cores.",
     "trayEmpty": "Nenhum cartão selecionado. Toque abaixo ou em Puxar.",
     "pullCard": "Puxar",
     "pulledCard": "Na bandeja",
@@ -2144,7 +2236,7 @@ const messages = {
     "cameraUnavailable": "Câmera indisponível (requer HTTPS ou permissão). Use foto local ou HEX.",
     "cameraDenied": "Acesso à câmera recusado.",
     "photoLoad": "Carregar foto",
-    "photoHint": "Toque na foto para capturar uma cor.",
+    "photoHint": "Toque ou arraste na foto para capturar uma cor.",
     "screenDropper": "Conta-gotas",
     "manualHex": "Código HEX",
     "nearestTitle": "Cores mais próximas",
@@ -2164,7 +2256,12 @@ const messages = {
     "customSwatch": "Ref.",
     "trayFull": "Máximo de 4 cores. Remova uma antes.",
     "clearedToast": "Bandeja limpa",
-    "customCapNote": "Amostra atualizada"
+    "customCapNote": "Amostra atualizada",
+    "pickerIdleHint": "Abra a câmera, carregue uma foto ou digite um HEX para encontrar cores próximas.",
+    "cameraFreeze": "Congelar",
+    "cameraResume": "Retomar",
+    "cameraFrozenStatus": "Congelado — toque para retomar",
+    "cameraLiveHint": "Toque na imagem para congelar"
   },
   "fr": {
     "name": "Français",
@@ -2206,7 +2303,7 @@ const messages = {
     "fanCollapse": "Replier",
     "fanExpand": "Déployer",
     "trayTitle": "Comparer",
-    "trayHint": "Touchez une carte pour comparer jusqu’à 4 teintes.",
+    "trayHint": "Glissez ou touchez pour prévisualiser, puis touchez à nouveau pour tirer jusqu’à 4 teintes.",
     "trayEmpty": "Aucune carte tirée. Touchez ci-dessous ou appuyez sur Tirer.",
     "pullCard": "Tirer",
     "pulledCard": "Ajoutée",
@@ -2242,7 +2339,7 @@ const messages = {
     "cameraUnavailable": "Caméra indisponible (HTTPS ou permission requis). Utilisez une photo ou HEX.",
     "cameraDenied": "Accès caméra refusé.",
     "photoLoad": "Choisir une photo",
-    "photoHint": "Touchez la photo pour prélever une couleur.",
+    "photoHint": "Touchez ou glissez sur la photo pour prélever une couleur.",
     "screenDropper": "Pipette écran",
     "manualHex": "Code HEX",
     "nearestTitle": "Nuances les plus proches",
@@ -2262,7 +2359,12 @@ const messages = {
     "customSwatch": "Réf.",
     "trayFull": "4 cartes maximum. Retirez-en une.",
     "clearedToast": "Plateau vidé",
-    "customCapNote": "Échantillon mis à jour"
+    "customCapNote": "Échantillon mis à jour",
+    "pickerIdleHint": "Ouvrez la caméra, chargez une photo ou saisissez un HEX pour trouver les nuances proches.",
+    "cameraFreeze": "Figer",
+    "cameraResume": "Reprendre",
+    "cameraFrozenStatus": "Figé — touchez pour reprendre",
+    "cameraLiveHint": "Touchez l’aperçu pour figer"
   },
   "de": {
     "name": "Deutsch",
@@ -2304,7 +2406,7 @@ const messages = {
     "fanCollapse": "Schließen",
     "fanExpand": "Auffächern",
     "trayTitle": "Vergleich",
-    "trayHint": "Karte antippen, um bis zu 4 Farbtöne nebeneinander zu prüfen.",
+    "trayHint": "Wischen oder tippen für Vorschau, erneut tippen um bis zu 4 Karten zu vergleichen.",
     "trayEmpty": "Noch keine Karte gezogen. Unten tippen oder Ziehen drücken.",
     "pullCard": "Ziehen",
     "pulledCard": "Gezogen",
@@ -2340,7 +2442,7 @@ const messages = {
     "cameraUnavailable": "Kamera nicht verfügbar (HTTPS/Erlaubnis nötig). Foto oder HEX nutzen.",
     "cameraDenied": "Kamerazugriff verweigert.",
     "photoLoad": "Foto wählen",
-    "photoHint": "Auf das Foto tippen, um einen Referenzton aufzunehmen.",
+    "photoHint": "Tippe oder ziehe über das Foto, um eine Referenzfarbe aufzunehmen.",
     "screenDropper": "Bildschirm-Pipette",
     "manualHex": "HEX-Eingabe",
     "nearestTitle": "Ähnlichste Fächerkarten",
@@ -2360,7 +2462,12 @@ const messages = {
     "customSwatch": "Ref.",
     "trayFull": "Maximal 4 Karten. Bitte eine entfernen.",
     "clearedToast": "Ablage geleert",
-    "customCapNote": "Referenz aktualisiert"
+    "customCapNote": "Referenz aktualisiert",
+    "pickerIdleHint": "Kamera öffnen, Foto laden oder HEX eingeben, um passende Farbkarten zu finden.",
+    "cameraFreeze": "Einfrieren",
+    "cameraResume": "Fortsetzen",
+    "cameraFrozenStatus": "Eingefroren — tippen zum Fortsetzen",
+    "cameraLiveHint": "Tippen zum Einfrieren"
   },
   "it": {
     "name": "Italiano",
@@ -2402,7 +2509,7 @@ const messages = {
     "fanCollapse": "Chiudi",
     "fanExpand": "Apri",
     "trayTitle": "Confronta",
-    "trayHint": "Tocca una scheda per confrontare fino a 4 colori.",
+    "trayHint": "Scorri o tocca per l’anteprima, poi tocca di nuovo per estrarre fino a 4 campioni.",
     "trayEmpty": "Nessuna scheda estratta. Tocca in basso o premi Estrai.",
     "pullCard": "Estrai",
     "pulledCard": "Aggiunta",
@@ -2438,7 +2545,7 @@ const messages = {
     "cameraUnavailable": "Fotocamera non disponibile (serve HTTPS o permesso). Usa foto o HEX.",
     "cameraDenied": "Permesso fotocamera negato.",
     "photoLoad": "Carica foto",
-    "photoHint": "Tocca la foto per prelevare un colore.",
+    "photoHint": "Tocca o trascina sulla foto per campionare un colore.",
     "screenDropper": "Contagocce",
     "manualHex": "Codice HEX",
     "nearestTitle": "Schede più vicine",
@@ -2458,7 +2565,12 @@ const messages = {
     "customSwatch": "Rif.",
     "trayFull": "Massimo 4 schede. Rimuovine una.",
     "clearedToast": "Vassoio svuotato",
-    "customCapNote": "Campione aggiornato"
+    "customCapNote": "Campione aggiornato",
+    "pickerIdleHint": "Apri la fotocamera, carica una foto o inserisci un HEX per trovare i campioni vicini.",
+    "cameraFreeze": "Blocca",
+    "cameraResume": "Riprendi",
+    "cameraFrozenStatus": "Bloccato — tocca per riprendere",
+    "cameraLiveHint": "Tocca l’anteprima per bloccare"
   },
   "ru": {
     "name": "Русский",
@@ -2500,7 +2612,7 @@ const messages = {
     "fanCollapse": "Сложить",
     "fanExpand": "Раскрыть",
     "trayTitle": "Сравнение",
-    "trayHint": "Нажмите на карточку, чтобы сравнить до 4 оттенков.",
+    "trayHint": "Проведите или нажмите для предпросмотра, затем нажмите ещё раз, чтобы вытянуть до 4 карточек.",
     "trayEmpty": "Карточки не выбраны. Нажмите ниже или «Взять».",
     "pullCard": "Взять",
     "pulledCard": "Добавлена",
@@ -2536,7 +2648,7 @@ const messages = {
     "cameraUnavailable": "Камера недоступна (нужен HTTPS или доступ). Используйте фото или HEX.",
     "cameraDenied": "Доступ к камере отклонён.",
     "photoLoad": "Выбрать фото",
-    "photoHint": "Нажмите на фото, чтобы взять оттенок.",
+    "photoHint": "Нажмите или проведите по фото, чтобы выбрать ориентировочный цвет.",
     "screenDropper": "Пипетка экрана",
     "manualHex": "Код HEX",
     "nearestTitle": "Ближайшие карточки",
@@ -2556,7 +2668,12 @@ const messages = {
     "customSwatch": "Обр.",
     "trayFull": "Максимум 4 карточки. Сначала уберите одну.",
     "clearedToast": "Лоток очищен",
-    "customCapNote": "Образец обновлён"
+    "customCapNote": "Образец обновлён",
+    "pickerIdleHint": "Откройте камеру, загрузите фото или введите HEX, чтобы подобрать близкие оттенки.",
+    "cameraFreeze": "Зафиксировать",
+    "cameraResume": "Продолжить",
+    "cameraFrozenStatus": "Зафиксировано — нажмите для продолжения",
+    "cameraLiveHint": "Нажмите на кадр для фиксации"
   },
   "tr": {
     "name": "Türkçe",
@@ -2598,7 +2715,7 @@ const messages = {
     "fanCollapse": "Topla",
     "fanExpand": "Aç",
     "trayTitle": "Karşılaştır",
-    "trayHint": "En fazla 4 kartı yan yana karşılaştırmak için dokunun.",
+    "trayHint": "Önizlemek için kaydırın veya dokunun; en fazla 4 kart çekmek için tekrar dokunun.",
     "trayEmpty": "Henüz kart yok. Aşağıdan dokunun veya Çek’e basın.",
     "pullCard": "Çek",
     "pulledCard": "Eklendi",
@@ -2634,7 +2751,7 @@ const messages = {
     "cameraUnavailable": "Kamera kullanılamıyor (HTTPS/izin gerekir). Fotoğraf veya HEX kullanın.",
     "cameraDenied": "Kamera izni reddedildi.",
     "photoLoad": "Fotoğraf seç",
-    "photoHint": "Renk almak için fotoğrafa dokunun.",
+    "photoHint": "Referans renk almak için fotoğrafa dokunun veya sürükleyin.",
     "screenDropper": "Ekran damlalığı",
     "manualHex": "HEX kodu",
     "nearestTitle": "En yakın kartlar",
@@ -2654,7 +2771,12 @@ const messages = {
     "customSwatch": "Ref.",
     "trayFull": "En fazla 4 kart. Önce birini kaldırın.",
     "clearedToast": "Tepsi temizlendi",
-    "customCapNote": "Örnek güncellendi"
+    "customCapNote": "Örnek güncellendi",
+    "pickerIdleHint": "En yakın kartları bulmak için kamerayı açın, fotoğraf yükleyin veya HEX girin.",
+    "cameraFreeze": "Dondur",
+    "cameraResume": "Devam et",
+    "cameraFrozenStatus": "Donduruldu — devam için dokunun",
+    "cameraLiveHint": "Dondurmak için önizlemeye dokunun"
   },
   "ar": {
     "name": "العربية",
@@ -2696,7 +2818,7 @@ const messages = {
     "fanCollapse": "طي",
     "fanExpand": "بسط",
     "trayTitle": "مقارنة",
-    "trayHint": "اضغط على بطاقة لسحب حتى 4 ألوان جنبًا إلى جنب.",
+    "trayHint": "مرّر أو انقر للمعاينة، ثم انقر مرة أخرى لسحب حتى 4 بطاقات للمقارنة.",
     "trayEmpty": "لم تُسحب أي بطاقة بعد. اضغط أدناه أو اختر سحب.",
     "pullCard": "سحب",
     "pulledCard": "مضافة",
@@ -2732,7 +2854,7 @@ const messages = {
     "cameraUnavailable": "الكاميرا غير متاحة (يلزم HTTPS أو إذن). استخدم صورة أو HEX.",
     "cameraDenied": "تم رفض إذن الكاميرا.",
     "photoLoad": "اختيار صورة",
-    "photoHint": "اضغط على الصورة لالتقاط لون.",
+    "photoHint": "انقر أو اسحب على الصورة لالتقاط لون مرجعي.",
     "screenDropper": "قطارة الشاشة",
     "manualHex": "رمز HEX",
     "nearestTitle": "أقرب البطاقات",
@@ -2752,7 +2874,12 @@ const messages = {
     "customSwatch": "عينة",
     "trayFull": "الحد الأقصى 4 بطاقات. أزل واحدة أولًا.",
     "clearedToast": "تم إفراغ الشريط",
-    "customCapNote": "تم تحديث العينة"
+    "customCapNote": "تم تحديث العينة",
+    "pickerIdleHint": "افتح الكاميرا أو حمّل صورة أو أدخل رمز HEX لإيجاد أقرب البطاقات.",
+    "cameraFreeze": "تجميد",
+    "cameraResume": "استئناف",
+    "cameraFrozenStatus": "مجمّد — انقر للاستئناف",
+    "cameraLiveHint": "انقر على المعاينة للتجميد"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2794,7 +2921,7 @@ const messages = {
     "fanCollapse": "समेटें",
     "fanExpand": "फैलाएँ",
     "trayTitle": "तुलना",
-    "trayHint": "4 कार्ड तक साथ तुलना करने के लिए टैप करें।",
+    "trayHint": "प्रीव्यू के लिए स्वाइप या टैप करें, फिर अधिकतम 4 कार्ड तुलना में जोड़ने के लिए दोबारा टैप करें।",
     "trayEmpty": "अभी कोई कार्ड नहीं है। नीचे टैप करें या निकालें दबाएँ।",
     "pullCard": "निकालें",
     "pulledCard": "जुड़ा हुआ",
@@ -2830,7 +2957,7 @@ const messages = {
     "cameraUnavailable": "कैमरा उपलब्ध नहीं (HTTPS/अनुमति आवश्यक)। फ़ोटो या HEX उपयोग करें।",
     "cameraDenied": "कैमरा अनुमति अस्वीकार की गई।",
     "photoLoad": "फ़ोटो चुनें",
-    "photoHint": "रंग लेने के लिए फ़ोटो पर टैप करें।",
+    "photoHint": "संदर्भ रंग लेने के लिए फ़ोटो पर टैप करें या खींचें।",
     "screenDropper": "स्क्रीन ड्रॉपर",
     "manualHex": "HEX कोड",
     "nearestTitle": "निकटतम कार्ड",
@@ -2850,7 +2977,12 @@ const messages = {
     "customSwatch": "संदर्भ",
     "trayFull": "अधिकतम 4 कार्ड। पहले एक हटाएँ।",
     "clearedToast": "ट्रे साफ़ हो गई",
-    "customCapNote": "संदर्भ अपडेट हुआ"
+    "customCapNote": "संदर्भ अपडेट हुआ",
+    "pickerIdleHint": "निकटतम स्वैच खोजने के लिए कैमरा खोलें, फ़ोटो चुनें या HEX दर्ज करें।",
+    "cameraFreeze": "फ्रीज़ करें",
+    "cameraResume": "जारी रखें",
+    "cameraFrozenStatus": "फ्रीज़ — जारी रखने के लिए टैप करें",
+    "cameraLiveHint": "रंग लॉक करने के लिए प्रीव्यू टैप करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2892,7 +3024,7 @@ const messages = {
     "fanCollapse": "গুটিয়ে নিন",
     "fanExpand": "মেলুন",
     "trayTitle": "তুলনা",
-    "trayHint": "সর্বোচ্চ ৪টি কার্ড পাশাপাশি তুলনা করতে ট্যাপ করুন।",
+    "trayHint": "প্রিভিউ দেখতে সোয়াইপ বা ট্যাপ করুন, তারপর সর্বোচ্চ ৪টি কার্ড তুলনায় আনতে আবার ট্যাপ করুন।",
     "trayEmpty": "এখনো কোনো কার্ড নেই। নিচে ট্যাপ করুন বা তুলুন চাপুন।",
     "pullCard": "তুলুন",
     "pulledCard": "যুক্ত",
@@ -2928,7 +3060,7 @@ const messages = {
     "cameraUnavailable": "ক্যামেরা পাওয়া যাচ্ছে না (HTTPS বা অনুমতি প্রয়োজন)। ছবি বা HEX ব্যবহার করুন।",
     "cameraDenied": "ক্যামেরার অনুমতি দেওয়া হয়নি।",
     "photoLoad": "ছবি নির্বাচন",
-    "photoHint": "রঙ নিতে ছবিতে ট্যাপ করুন।",
+    "photoHint": "রেফারেন্স রঙ নিতে ছবিতে ট্যাপ করুন বা টেনে নিন।",
     "screenDropper": "স্ক্রিন ড্রপার",
     "manualHex": "HEX কোড",
     "nearestTitle": "কাছাকাছি কার্ড",
@@ -2948,7 +3080,12 @@ const messages = {
     "customSwatch": "নমুনা",
     "trayFull": "সর্বোচ্চ ৪টি কার্ড। আগে একটি সরান।",
     "clearedToast": "ট্রে খালি করা হয়েছে",
-    "customCapNote": "নমুনা আপডেট হয়েছে"
+    "customCapNote": "নমুনা আপডেট হয়েছে",
+    "pickerIdleHint": "কাছাকাছি সোয়াচ খুঁজতে ক্যামেরা খুলুন, ছবি নিন বা HEX লিখুন।",
+    "cameraFreeze": "ফ্রিজ করুন",
+    "cameraResume": "আবার চালু",
+    "cameraFrozenStatus": "ফ্রিজ করা — চালু করতে ট্যাপ করুন",
+    "cameraLiveHint": "রঙ লক করতে প্রিভিউ ট্যাপ করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2990,7 +3127,7 @@ const messages = {
     "fanCollapse": "Tutup",
     "fanExpand": "Buka",
     "trayTitle": "Bandingkan",
-    "trayHint": "Ketuk kartu untuk membandingkan hingga 4 warna berdampingan.",
+    "trayHint": "Geser atau ketuk untuk pratinjau, lalu ketuk lagi untuk menarik hingga 4 kartu.",
     "trayEmpty": "Belum ada kartu. Ketuk di bawah atau tekan Tarik.",
     "pullCard": "Tarik",
     "pulledCard": "Ditambah",
@@ -3026,7 +3163,7 @@ const messages = {
     "cameraUnavailable": "Kamera tidak tersedia (butuh HTTPS/izin). Gunakan foto atau HEX.",
     "cameraDenied": "Izin kamera ditolak.",
     "photoLoad": "Pilih foto",
-    "photoHint": "Ketuk foto untuk mengambil warna.",
+    "photoHint": "Ketuk atau seret pada foto untuk mengambil warna referensi.",
     "screenDropper": "Pipet layar",
     "manualHex": "Kode HEX",
     "nearestTitle": "Kartu terdekat",
@@ -3046,7 +3183,12 @@ const messages = {
     "customSwatch": "Ref.",
     "trayFull": "Maksimal 4 kartu. Hapus satu dahulu.",
     "clearedToast": "Baki dikosongkan",
-    "customCapNote": "Sampel diperbarui"
+    "customCapNote": "Sampel diperbarui",
+    "pickerIdleHint": "Buka kamera, muat foto, atau masukkan kode HEX untuk mencari warna terdekat.",
+    "cameraFreeze": "Bekukan",
+    "cameraResume": "Lanjutkan",
+    "cameraFrozenStatus": "Dibekukan — ketuk untuk lanjut",
+    "cameraLiveHint": "Ketuk pratinjau untuk membekukan"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -3088,7 +3230,7 @@ const messages = {
     "fanCollapse": "Gấp lại",
     "fanExpand": "Xòe ra",
     "trayTitle": "So sánh",
-    "trayHint": "Chạm thẻ để rút tối đa 4 màu đặt cạnh nhau.",
+    "trayHint": "Vuốt hoặc chạm để xem trước, chạm lần nữa để rút tối đa 4 thẻ so sánh.",
     "trayEmpty": "Chưa rút thẻ nào. Chạm bên dưới hoặc nhấn Rút thẻ.",
     "pullCard": "Rút thẻ",
     "pulledCard": "Đã rút",
@@ -3124,7 +3266,7 @@ const messages = {
     "cameraUnavailable": "Không mở được camera (cần HTTPS/quyền). Hãy dùng ảnh hoặc HEX.",
     "cameraDenied": "Đã từ chối quyền camera.",
     "photoLoad": "Chọn ảnh",
-    "photoHint": "Chạm vào ảnh để lấy màu.",
+    "photoHint": "Chạm hoặc kéo trên ảnh để lấy mẫu màu tham khảo.",
     "screenDropper": "Ống hút màn hình",
     "manualHex": "Mã HEX",
     "nearestTitle": "Thẻ màu gần nhất",
@@ -3144,7 +3286,12 @@ const messages = {
     "customSwatch": "Mẫu",
     "trayFull": "Tối đa 4 thẻ. Hãy gỡ bớt một thẻ.",
     "clearedToast": "Đã xóa khay",
-    "customCapNote": "Đã cập nhật mẫu"
+    "customCapNote": "Đã cập nhật mẫu",
+    "pickerIdleHint": "Mở camera, tải ảnh hoặc nhập mã HEX để tìm thẻ màu gần nhất.",
+    "cameraFreeze": "Đóng băng",
+    "cameraResume": "Tiếp tục",
+    "cameraFrozenStatus": "Đã đóng băng — chạm để tiếp tục",
+    "cameraLiveHint": "Chạm khung hình để khóa màu"
   },
   "th": {
     "name": "ไทย",
@@ -3186,7 +3333,7 @@ const messages = {
     "fanCollapse": "หุบ",
     "fanExpand": "กาง",
     "trayTitle": "เปรียบเทียบ",
-    "trayHint": "แตะการ์ดเพื่อดึงมาเทียบสูงสุด 4 สี",
+    "trayHint": "ปัดหรือแตะเพื่อดูตัวอย่าง แล้วแตะอีกครั้งเพื่อดึงการ์ดเทียบได้สูงสุด 4 สี",
     "trayEmpty": "ยังไม่ได้ดึงการ์ด แตะด้านล่างหรือกด ดึงการ์ด",
     "pullCard": "ดึงการ์ด",
     "pulledCard": "เพิ่มแล้ว",
@@ -3222,7 +3369,7 @@ const messages = {
     "cameraUnavailable": "ใช้กล้องไม่ได้ (ต้องใช้ HTTPS/สิทธิ์) ใช้รูปหรือ HEX แทน",
     "cameraDenied": "ไม่ได้รับอนุญาตใช้กล้อง",
     "photoLoad": "เลือกรูปภาพ",
-    "photoHint": "แตะบนรูปเพื่อดูดสีอ้างอิง",
+    "photoHint": "แตะหรือลากบนรูปเพื่อดูดสีอ้างอิง",
     "screenDropper": "ดูดสีหน้าจอ",
     "manualHex": "รหัส HEX",
     "nearestTitle": "การ์ดสีที่ใกล้เคียง",
@@ -3242,7 +3389,12 @@ const messages = {
     "customSwatch": "อ้างอิง",
     "trayFull": "เทียบได้สูงสุด 4 สี โปรดนำออกก่อน",
     "clearedToast": "ล้างถาดแล้ว",
-    "customCapNote": "อัปเดตสีอ้างอิงแล้ว"
+    "customCapNote": "อัปเดตสีอ้างอิงแล้ว",
+    "pickerIdleHint": "เปิดกล้อง เลือกรูป หรือใส่รหัส HEX เพื่อค้นหาการ์ดสีที่ใกล้เคียง",
+    "cameraFreeze": "หยุดภาพ",
+    "cameraResume": "ดูดสีต่อ",
+    "cameraFrozenStatus": "หยุดภาพแล้ว — แตะเพื่อดูดสีต่อ",
+    "cameraLiveHint": "แตะหน้าจอเพื่อล็อกสี"
   }
 };
 
@@ -3644,8 +3796,10 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
   let sampleHex = '#7B9481';
   let cameraStream = null;
   let cameraRaf = 0;
+  let cameraFrozen = false;
   let photoObjectUrl = null;
   let photoLoaded = false;
+  let photoDragging = false;
   let exportBlob = null;
   let toastTimer = 0;
   let lastBrushIndex = -1;
@@ -3864,14 +4018,30 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     }
   }
 
-  // Toast helper (non-shifting, ~1.8s fade).
+  // Toast helper (Top Layer via popover="manual" when supported, non-shifting, ~1.8s fade).
   function showToast(text) {
     const toast = el('toast');
     if (!toast) return;
     toast.textContent = text;
+    if (typeof toast.showPopover === 'function') {
+      try {
+        if (!toast.matches(':popover-open')) toast.showPopover();
+      } catch { /* fallback to fixed */ }
+    }
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      if (typeof toast.hidePopover === 'function') {
+        setTimeout(() => {
+          if (!toast.classList.contains('show')) {
+            try {
+              if (toast.matches(':popover-open')) toast.hidePopover();
+            } catch { /* ignore */ }
+          }
+        }, 180);
+      }
+    }, 1800);
   }
 
   // Safe clipboard helper with fallback.
@@ -4117,8 +4287,8 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
       rm.setAttribute('aria-label', `${dict().removeCard} ${sw.id}`);
       rm.onclick = e => {
         e.stopPropagation();
+        undoStack = trayIds.slice();
         trayIds = trayIds.filter(id => id !== sw.id);
-        undoStack = null;
         playCardPull(true);
         renderAll();
         saveState();
@@ -4146,20 +4316,23 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
       const pairBar = document.createElement('div');
       pairBar.className = 'tray-pair-bar';
       pairBar.dir = 'ltr';
-      for (let i = 0; i < valid.length - 1; i++) {
-        const a = valid[i];
-        const b = valid[i + 1];
-        const ratio = SwatchColor.contrastRatio(a.hex, b.hex);
+      const anchor = valid.find(s => s.id === focusedId) || valid[0];
+      const others = valid.filter(s => s.id !== anchor.id);
+      for (const other of others) {
+        const ratio = SwatchColor.contrastRatio(anchor.hex, other.hex);
         const grade = SwatchColor.wcagGrade(ratio);
         const pill = document.createElement('span');
         pill.className = 'pair-pill';
+        const pairSummary = `${anchor.id} ↔ ${other.id} · ${ratio.toFixed(1)}:1 ${grade.code}`;
+        pill.title = pairSummary;
+        pill.setAttribute('aria-label', pairSummary);
 
         const dots = document.createElement('span');
         dots.className = 'pair-swatches';
         const d1 = document.createElement('i');
-        d1.style.background = a.hex;
+        d1.style.background = anchor.hex;
         const d2 = document.createElement('i');
-        d2.style.background = b.hex;
+        d2.style.background = other.hex;
         dots.append(d1, d2);
 
         const label = document.createElement('span');
@@ -4270,6 +4443,13 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     pointerIdActive = null;
 
     if (!dragMoved) {
+      if (spread < 15) {
+        spread = 84;
+        playCardPull(false);
+        renderFan();
+        saveState();
+        return;
+      }
       // Determine which card was tapped using elementFromPoint or fallback to nearest index.
       const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.swatch-card');
       const cardId = hit?.dataset?.id || deckSwatches()[indexFromPointer(e.clientX)]?.id;
@@ -4422,12 +4602,15 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
 
   // ---------- Reference Picker (Camera / Local Photo / Screen Eyedropper / Manual Hex) ----------
   const pickerDialog = el('pickerDialog');
+  const cameraBox = el('cameraBox');
   const cameraVideo = el('cameraVideo');
   const photoCanvas = el('photoCanvas');
   const reticle = el('reticle');
+  const cameraBadge = el('cameraBadge');
   const pickerPlaceholder = el('pickerPlaceholder');
   const pickerStatus = el('pickerStatus');
   const cameraToggleBtn = el('cameraToggleBtn');
+  const cameraFreezeBtn = el('cameraFreezeBtn');
   const sampleCanvas = document.createElement('canvas');
   sampleCanvas.width = 5;
   sampleCanvas.height = 5;
@@ -4476,11 +4659,23 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     list.replaceChildren(frag);
   }
 
+  function updateCameraFreezeUI() {
+    const active = Boolean(cameraStream);
+    cameraFreezeBtn.hidden = !active;
+    cameraFreezeBtn.textContent = cameraFrozen ? dict().cameraResume : dict().cameraFreeze;
+    cameraFreezeBtn.setAttribute('aria-pressed', cameraFrozen ? 'true' : 'false');
+    reticle.classList.toggle('frozen', active && cameraFrozen);
+    cameraBadge.hidden = !active;
+    cameraBadge.classList.toggle('frozen', active && cameraFrozen);
+    cameraBadge.textContent = cameraFrozen ? dict().cameraFrozenStatus : dict().cameraLiveHint;
+  }
+
   function stopCamera() {
     if (cameraRaf) {
       cancelAnimationFrame(cameraRaf);
       cameraRaf = 0;
     }
+    cameraFrozen = false;
     if (cameraStream) {
       for (const track of cameraStream.getTracks()) {
         try { track.stop(); } catch { /* ignore */ }
@@ -4489,15 +4684,22 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     }
     cameraVideo.srcObject = null;
     cameraVideo.hidden = true;
-    reticle.hidden = true;
+    reticle.hidden = !photoLoaded;
+    reticle.classList.remove('frozen');
+    if (!photoLoaded) {
+      reticle.style.left = '';
+      reticle.style.top = '';
+    }
     cameraToggleBtn.textContent = dict().cameraStart;
+    updateCameraFreezeUI();
     if (!photoLoaded) {
       pickerPlaceholder.hidden = false;
     }
   }
 
   function sampleCameraFrame() {
-    if (!cameraStream || cameraVideo.readyState < 2) {
+    if (!cameraStream || cameraFrozen) return;
+    if (cameraVideo.readyState < 2) {
       cameraRaf = requestAnimationFrame(sampleCameraFrame);
       return;
     }
@@ -4519,6 +4721,23 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     cameraRaf = requestAnimationFrame(sampleCameraFrame);
   }
 
+  function toggleCameraFreeze() {
+    if (!cameraStream) return;
+    cameraFrozen = !cameraFrozen;
+    if (cameraFrozen) {
+      if (cameraRaf) {
+        cancelAnimationFrame(cameraRaf);
+        cameraRaf = 0;
+      }
+      try { cameraVideo.pause(); } catch { /* ignore */ }
+      playPaperBrush(0.3, 0.5);
+    } else {
+      cameraVideo.play().catch(() => {});
+      cameraRaf = requestAnimationFrame(sampleCameraFrame);
+    }
+    updateCameraFreezeUI();
+  }
+
   async function startCamera() {
     if (cameraStream) {
       stopCamera();
@@ -4534,15 +4753,19 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
         audio: false
       });
       photoLoaded = false;
+      cameraFrozen = false;
       photoCanvas.hidden = true;
       el('photoHint').hidden = true;
       pickerPlaceholder.hidden = true;
       cameraVideo.hidden = false;
+      reticle.style.left = '';
+      reticle.style.top = '';
       reticle.hidden = false;
       cameraVideo.srcObject = cameraStream;
       await cameraVideo.play().catch(() => {});
       cameraToggleBtn.textContent = dict().cameraStop;
       pickerStatus.textContent = '';
+      updateCameraFreezeUI();
       cameraRaf = requestAnimationFrame(sampleCameraFrame);
     } catch (err) {
       stopCamera();
@@ -4553,14 +4776,18 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
   }
 
   cameraToggleBtn.onclick = startCamera;
+  cameraFreezeBtn.onclick = toggleCameraFreeze;
+  cameraVideo.onclick = toggleCameraFreeze;
 
-  // Local photo sampling (never uploaded).
+  // Local photo sampling (never uploaded) with continuous drag + reticle tracking.
   function pickFromPhotoEvent(e) {
     if (!photoLoaded) return;
     const rect = photoCanvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const x = Math.max(0, Math.min(photoCanvas.width - 1, Math.round((e.clientX - rect.left) * (photoCanvas.width / rect.width))));
-    const y = Math.max(0, Math.min(photoCanvas.height - 1, Math.round((e.clientY - rect.top) * (photoCanvas.height / rect.height))));
+    const clampedX = Math.max(rect.left, Math.min(rect.right, e.clientX));
+    const clampedY = Math.max(rect.top, Math.min(rect.bottom, e.clientY));
+    const x = Math.max(0, Math.min(photoCanvas.width - 1, Math.round((clampedX - rect.left) * (photoCanvas.width / rect.width))));
+    const y = Math.max(0, Math.min(photoCanvas.height - 1, Math.round((clampedY - rect.top) * (photoCanvas.height / rect.height))));
     const ctx = photoCanvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     const sx = Math.max(0, x - 2);
@@ -4573,9 +4800,28 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     for (let i = 0; i < pixels.length; i += 4) {
       r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2];
     }
+    const boxRect = cameraBox.getBoundingClientRect();
+    reticle.style.left = (clampedX - boxRect.left) + 'px';
+    reticle.style.top = (clampedY - boxRect.top) + 'px';
+    reticle.hidden = false;
     updateSamplePreview(SwatchColor.rgbToHex(r / count, g / count, b / count));
   }
-  photoCanvas.addEventListener('pointerdown', pickFromPhotoEvent);
+  photoCanvas.addEventListener('pointerdown', e => {
+    photoDragging = true;
+    try { photoCanvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    pickFromPhotoEvent(e);
+  });
+  photoCanvas.addEventListener('pointermove', e => {
+    if (!photoDragging) return;
+    pickFromPhotoEvent(e);
+  });
+  const endPhotoDrag = e => {
+    if (!photoDragging) return;
+    photoDragging = false;
+    try { photoCanvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+  };
+  photoCanvas.addEventListener('pointerup', endPhotoDrag);
+  photoCanvas.addEventListener('pointercancel', endPhotoDrag);
 
   el('photoInput').addEventListener('change', e => {
     const file = e.target.files?.[0];
@@ -4594,7 +4840,10 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
       photoLoaded = true;
       pickerPlaceholder.hidden = true;
       cameraVideo.hidden = true;
-      reticle.hidden = true;
+      reticle.style.left = '';
+      reticle.style.top = '';
+      reticle.classList.remove('frozen');
+      reticle.hidden = false;
       photoCanvas.hidden = false;
       el('photoHint').hidden = false;
       URL.revokeObjectURL(photoObjectUrl);
@@ -4635,9 +4884,11 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     const norm = SwatchColor.normalizeHex(sampleHex);
     if (!norm) return;
     let sw = customSwatches.find(c => c.hex === norm);
+    let droppedFromTray = false;
     if (!sw) {
       if (customSwatches.length >= MAX_CUSTOM) {
         const dropped = customSwatches.shift();
+        droppedFromTray = trayIds.includes(dropped.id);
         trayIds = trayIds.filter(id => id !== dropped.id);
       }
       sw = { id: 'CS-' + customSeq++, hex: norm, custom: true, seq: customSeq - 1 };
@@ -4651,14 +4902,16 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     stopCamera();
     pickerDialog.close();
     playCardPull(false);
-    showToast(dict().sampleAdded);
+    showToast(droppedFromTray ? dict().customCapNote : dict().sampleAdded);
     renderAll();
     saveState();
   };
 
   el('pickerBtn').onclick = () => {
     const cur = swatchById(focusedId);
-    pickerStatus.textContent = '';
+    if (!cameraStream && !photoLoaded) {
+      pickerStatus.textContent = dict().pickerIdleHint;
+    }
     updateSamplePreview(cur?.hex || sampleHex);
     pickerDialog.showModal();
   };
@@ -4677,6 +4930,16 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     const idx = Math.max(0, deck.findIndex(s => s.id === focusedId));
     const slice = [deck[Math.max(0, idx - 1)], deck[idx], deck[Math.min(deck.length - 1, idx + 1)]];
     return [...new Map(slice.map(s => [s.id, s])).values()];
+  }
+
+  function fitCanvasText(ctx, text, maxW) {
+    const raw = String(text || '');
+    if (ctx.measureText(raw).width <= maxW) return raw;
+    let end = raw.length;
+    while (end > 1 && ctx.measureText(raw.slice(0, end) + '…').width > maxW) {
+      end--;
+    }
+    return raw.slice(0, end).trimEnd() + '…';
   }
 
   function renderPaletteCardCanvas() {
@@ -4757,33 +5020,35 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
       ctx.fillRect(x, cardY, cardW, chipH);
 
       // Labels below chip
-      const tx = x + 22;
-      let ty = cardY + chipH + 46;
       const smallCard = items.length >= 4;
+      const padInner = smallCard ? 16 : 22;
+      const tx = x + padInner;
+      const maxTextW = cardW - padInner * 2;
+      let ty = cardY + chipH + 46;
       ctx.fillStyle = '#1f2421';
-      ctx.font = `700 ${smallCard ? 22 : 26}px ui-monospace, Menlo, Consolas, monospace`;
-      ctx.fillText(sw.id, tx, ty);
+      ctx.font = `700 ${smallCard ? 21 : 26}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText(sw.id, tx, ty, maxTextW);
 
       ty += 36;
-      ctx.font = `600 ${smallCard ? 21 : 25}px system-ui, -apple-system, sans-serif`;
-      ctx.fillText(swatchName(sw).slice(0, smallCard ? 10 : 14), tx, ty);
+      ctx.font = `600 ${smallCard ? 20 : 25}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(fitCanvasText(ctx, swatchName(sw), maxTextW), tx, ty, maxTextW);
 
       ty += 42;
       ctx.fillStyle = '#2e3d35';
-      ctx.font = `600 ${smallCard ? 20 : 24}px ui-monospace, Menlo, Consolas, monospace`;
-      ctx.fillText(data.hexText, tx, ty);
+      ctx.font = `600 ${smallCard ? 19 : 24}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText(data.hexText, tx, ty, maxTextW);
 
       ty += 34;
       ctx.fillStyle = '#5c645e';
-      ctx.font = `400 ${smallCard ? 16 : 18}px ui-monospace, Menlo, Consolas, monospace`;
-      ctx.fillText('RGB ' + data.rgbText, tx, ty);
+      ctx.font = `400 ${smallCard ? 14 : 18}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.fillText('RGB ' + data.rgbText, tx, ty, maxTextW);
       ty += 28;
-      ctx.fillText('HSL ' + data.hslText, tx, ty);
+      ctx.fillText('HSL ' + data.hslText, tx, ty, maxTextW);
       ty += 28;
-      ctx.fillText('CMYK≈ ' + data.cmykText, tx, ty);
+      ctx.fillText('CMYK≈ ' + data.cmykText, tx, ty, maxTextW);
     });
 
-    // Adjacent WCAG contrast strip
+    // WCAG contrast strip (1 card: vs White & Ink; 2-4 cards: active/anchor vs remaining cards)
     let py = 1126;
     ctx.strokeStyle = 'rgba(46, 61, 53, 0.16)';
     ctx.lineWidth = 1.5;
@@ -4796,16 +5061,30 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
     ctx.font = '600 22px system-ui, -apple-system, sans-serif';
     ctx.fillText('WCAG 2.1', 92, py + 8);
 
+    const wcagPairs = [];
+    if (items.length === 1) {
+      const only = items[0];
+      wcagPairs.push({ hexA: only.hex, hexB: '#FFFFFF' });
+      wcagPairs.push({ hexA: only.hex, hexB: '#1A1C1A' });
+    } else {
+      const anchor = items.find(s => s.id === focusedId) || items[0];
+      for (const other of items) {
+        if (other.id !== anchor.id) wcagPairs.push({ hexA: anchor.hex, hexB: other.hex });
+      }
+    }
+
     let cx = 240;
-    for (let i = 0; i < items.length - 1; i++) {
-      const a = items[i];
-      const b = items[i + 1];
-      const ratio = SwatchColor.contrastRatio(a.hex, b.hex);
+    for (const pair of wcagPairs) {
+      const ratio = SwatchColor.contrastRatio(pair.hexA, pair.hexB);
       const grade = SwatchColor.wcagGrade(ratio);
-      ctx.fillStyle = a.hex;
+      ctx.fillStyle = pair.hexA;
       ctx.fillRect(cx, py - 14, 24, 24);
-      ctx.fillStyle = b.hex;
+      ctx.strokeStyle = 'rgba(31, 36, 33, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx, py - 14, 24, 24);
+      ctx.fillStyle = pair.hexB;
       ctx.fillRect(cx + 28, py - 14, 24, 24);
+      ctx.strokeRect(cx + 28, py - 14, 24, 24);
       ctx.fillStyle = '#1f2421';
       ctx.font = '600 24px ui-monospace, Menlo, Consolas, monospace';
       ctx.fillText(`${ratio.toFixed(1)}:1 ${grade.code}`, cx + 64, py + 7);
@@ -4909,6 +5188,10 @@ if (typeof module !== 'undefined') module.exports = { SWATCH_DECKS, SWATCH_BY_ID
       if (t[key] !== undefined) renderRichParagraph(node, t[key]);
     }
     cameraToggleBtn.textContent = cameraStream ? t.cameraStop : t.cameraStart;
+    updateCameraFreezeUI();
+    if (!cameraStream && !photoLoaded && pickerDialog.open) {
+      pickerStatus.textContent = t.pickerIdleHint;
+    }
     renderVersionAndFooterLink();
     renderAll();
   }

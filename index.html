@@ -40,7 +40,7 @@
     <header class="topbar">
       <div class="brand-row">
         <strong id="appTitle" data-text="appTitle">Swatch Fan</strong>
-        <small id="version" dir="ltr">v001 · Beta <span class="author-tag">by TaiOne</span></small>
+        <small id="version" dir="ltr">v002 · Beta <span class="author-tag">by TaiOne</span></small>
       </div>
       <div class="top-actions">
         <select id="language" aria-label="Language"></select>
@@ -105,7 +105,7 @@
             </div>
           </div>
           <div id="traySlots" class="tray-slots" aria-live="polite"></div>
-          <p id="trayHint" class="tray-hint" data-text="trayHint">Tap any card in the fan to pull up to 4 swatches side by side.</p>
+          <p id="trayHint" class="tray-hint" data-text="trayHint">Swipe or tap to preview, then tap again to pull up to 4 swatches.</p>
         </div>
 
         <article class="readout-card" id="readoutCard" aria-live="polite">
@@ -181,7 +181,7 @@
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
 
   <dialog id="pickerDialog" class="sheet-dialog" aria-labelledby="pickerTitle">
     <form method="dialog" class="dialog-head">
@@ -195,6 +195,7 @@
         <video id="cameraVideo" autoplay playsinline muted hidden></video>
         <canvas id="photoCanvas" hidden></canvas>
         <div id="reticle" class="reticle" hidden></div>
+        <div id="cameraBadge" class="camera-badge" hidden></div>
         <div id="pickerPlaceholder" class="picker-placeholder">
           <div id="sampleSwatchBig" class="sample-swatch-big"></div>
           <p id="pickerStatus" class="picker-status"></p>
@@ -203,6 +204,7 @@
 
       <div class="picker-controls">
         <button id="cameraToggleBtn" type="button" class="primary-btn" data-text="cameraStart">Open camera</button>
+        <button id="cameraFreezeBtn" type="button" class="ghost-btn" data-text="cameraFreeze" hidden>Freeze</button>
         <label class="file-btn">
           <span data-text="photoLoad">Load local photo</span>
           <input id="photoInput" type="file" accept="image/*" hidden>
